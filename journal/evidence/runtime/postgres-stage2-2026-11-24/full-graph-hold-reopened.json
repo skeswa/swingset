@@ -1,0 +1,25 @@
+{
+  "operation": "Reopen the expired rehearsal review while all verifier workers are stopped",
+  "at": "2026-11-24T17:51:09.046816+00:00",
+  "verdict": "ACCEPT_EXPIRED_HOLD_REOPEN_TERMINAL_IDLE_ADMIN_ONLY",
+  "independent_review_sha256": "57fb7cc62e68a912fe6fd239d13ac686ac01181aa8317e6c4445ecb99abd631e",
+  "reviewed_step_count": 7,
+  "result_sha256": "3e094a5e37afb41a40bdb1de06d8b93159c40f97f1ecd854a3d37ec1d6476667",
+  "hold_sha256": "391f901781821d2a34b508836145f6b6cc8748ad83bc97cca484a0941030eccf",
+  "review_due": "2026-11-24T18:39:11.122346+00:00",
+  "review_gap": {
+    "activation_finished_at": "2026-11-24T17:50:20.005786757Z",
+    "activation_started_at": "2026-11-24T17:50:19.829394963Z",
+    "continuous_validity_proven": false,
+    "expired_seconds": 83012.116543,
+    "old_review_at": "2026-11-23T18:46:47.889243+00:00"
+  },
+  "expired_observation_sha256": "6cbed77fd0fa5be0c5631d3897d66bf5838dfe06c72327d3e6237d0802b58199",
+  "reopened_observation_sha256": "cb29451df4108774a62c7e498a5078f5f73778fea164ececf7fb97e8baf3aac3",
+  "original_catalog_entries": 5,
+  "source_size_bytes": 38409934515,
+  "source_sessions": 0,
+  "owned_databases": 0,
+  "protected14_sha256": "d0d901f20ef5d1b3cd047834fe67243946df64d9626b1b568db339636d20c6d6",
+  "graph_started": false
+}

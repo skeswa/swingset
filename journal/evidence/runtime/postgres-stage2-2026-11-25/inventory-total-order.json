@@ -1,0 +1,41 @@
+{
+  "operation": "Compare the final inventory query under both scan orders on the immutable checkpoint",
+  "at": "2026-11-25T00:59:50.607141+00:00",
+  "exit_code": 0,
+  "code_sha256": "7d153cfc61fb0ece50e9b5db56685ab52403db2fbb4aaedab32f5269ac6a0e1e",
+  "fixture_sha256": "9d7208f692544c441fed529fa2133955da26a5fbf0470a43536148d37e60ad0b",
+  "qualified_query_script_sha256": "0ef96465c5c73d0d95a8b18c5c0d53c0c74ace8ad63fb3b5fbecdc5acaf79839",
+  "orders": [
+    "forward",
+    "reverse"
+  ],
+  "output_sha256": "3cb0c96a7f409047364c7802418d1e5a817eafb7c9a614466fcc7c1e86df8541",
+  "rows": 3198,
+  "difference_from_historical": {
+    "added_rows": 0,
+    "changed_fields": {
+      "series.name": 3
+    },
+    "removed_rows": 0,
+    "values_exported": false
+  },
+  "tie_break_fields": [
+    "event_month",
+    "wsdc_id",
+    "role",
+    "series_id",
+    "division",
+    "dance_style"
+  ],
+  "versions": {
+    "project/inventory": 2,
+    "project/year": 2
+  },
+  "focused_native": {
+    "passed": 18,
+    "seconds": 35.59,
+    "log_sha256": "8f38a06446c77703333da1fba95cb567dd72cd6bcf60098c47ce7e7eca8710e2"
+  },
+  "independent_review_sha256": "0fe1634af8cae65fd38366309c4a1a7c6f4bd54d472247eca69acf5ee6f3fb1f",
+  "measurement_sha256": "96025d5e82ac882b84701cb1892bca03d2bb6d855345437df82a822f768ed1e3"
+}

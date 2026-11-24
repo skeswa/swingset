@@ -61,6 +61,22 @@ files no earlier set sent, so a daily set costs one compressed database
 (about 3.3 GB for a 32 GB file) and the day's new files. No file is over
 4 GiB, so a set fits the archive's 20 GiB limit. It runs beside the loops.
 
+### Following a Postgres backup
+
+On the host, follow the backup container's log. Set `worker` to the container name or ID for this run. Use the same command with the checker container to follow its restore.
+
+```sh
+docker logs --tail 100 --follow "$worker" 2>&1 |
+  jq --unbuffered -Rc 'fromjson? | objects | select(.event == "backup_progress")'
+```
+
+The worker writes JSON records to stderr when the phase changes and every minute during long operations. Each record includes the UTC time, run ID, phase and elapsed seconds. A heartbeat can repeat the last counters while one database query runs. `unchanged_s` measures time since the reported step or counters last changed. The worker and checker each have a run ID. Match their `manifest_sha256` values to follow the same restore check.
+
+- During history selection, `retained_keys` counts the database rows selected so far. The final count becomes known after the worker has followed every reference. `json_rows_completed` counts rows whose JSON fields have been read.
+- During table export, verification and restore, `tables_done` counts finished tables out of `tables_total`. The record also names the current table and step. Byte and row counters within a table start over at each step.
+- For R2 uploads, `objects_done` and `bytes_done` count objects accepted so far in that phase, including identical objects already present. The worker records `completed` after the set operation returns successfully.
+- For a failure, look for `status="failed"` and the last phase. A separate `cleanup_failed` record identifies an error while releasing a lock or cleaning up. Connection records give the writer or reader's Postgres process ID and, for TCP connections, its client port. Match that port and time against `relay_stream_closed` in the [database relay](../../src/swingset/deploy/relay.py) log to see which direction closed. Its `relay_ready` line records the idle limit applied at startup.
+
 ### Switching to sets
 
 With `services.swingset.backupSegmented = true` the backup timer runs
@@ -224,6 +240,17 @@ typed row hashes before recording success. Publication first reserves an
 intent, completes this checked backup, records its digest in `PUBLISHING`,
 then pushes. A busy or failed backup keeps the intent and submits no push.
 Failures append `[publication-backup-failed]` to `ALERTS.log`.
+
+A backup keeps raw bodies, extracts, stored objects, input bundles, holds,
+publication markers and partition sidecars. It leaves out run logs, caches,
+checkpoints and operator scratch such as `operations/`
+([D-0296](../../journal/decisions/0296-leave-operator-scratch-out-of-history-backups.md)).
+A state file that no [rule](../../src/swingset/state/postgres_backup.py)
+names stops the backup before it selects history, with a count of every such
+file.
+Add a rule for a new kind of file before the next backup. An older release manifest may name partitions that were never copied or were
+collected. The backup counts them in `file_closure`. It requires only the
+partitions of the baseline and pending candidates.
 
 The loop needs bucket-scoped `AWS_ACCESS_KEY_ID` and
 `AWS_SECRET_ACCESS_KEY`, `SWINGSET_R2_ENDPOINT` (HTTPS), and

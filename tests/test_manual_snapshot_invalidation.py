@@ -16,7 +16,7 @@ from swingset.sources import get_page_kind
 from swingset.sources.base import WatchSpec
 from swingset.state import inputs
 from swingset.state.db import Database, open_database
-from swingset.state.work import WorkUnit
+from swingset.state.work import WorkUnit, enqueue, next_work
 
 
 def _runtime_artifact(marker: bytes) -> dict[str, bytes]:
@@ -177,6 +177,25 @@ def test_runtime_acceptance_skips_manual_crosscheck_but_keeps_parser_work(
         database.connection.execute(
             "INSERT INTO pending_work (stage, unit_kind, unit_id, enqueued_at) VALUES ('parse', 'snapshot', %s, %s)",
             (crosscheck_snapshot, stale_enqueued_at),
+        )
+        # A legacy token may predate the routing rule. Ordinary selection must
+        # pass it over, even when it is the oldest ready snapshot.
+        assert next_work(database.connection, "parse", now=now) == WorkUnit(
+            "parse", "snapshot", "normal-parser-snapshot"
+        )
+        # The parser name alone does not identify a manual registry watch.
+        _snapshot(
+            database,
+            snapshot_id="ordinary-crosscheck-parser",
+            source="crosscheck",
+            parser="registry_crosscheck",
+            url="https://registry.example/ordinary",
+        )
+        ordinary = WorkUnit("parse", "snapshot", "ordinary-crosscheck-parser")
+        enqueue(database.connection, [ordinary], enqueued_at=stale_enqueued_at)
+        assert (
+            next_work(database.connection, "parse", now=now, allowed=lambda unit: unit == ordinary)
+            == ordinary
         )
         monkeypatch.setattr(inputs, "capture_runtime", lambda: _runtime_artifact(b"third\n"))
         third = inputs.capture(Path("config"), Path("overrides"), state, {})

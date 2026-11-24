@@ -315,22 +315,23 @@ def _owner_checker(root: Path, physical, environment: dict[str, str]):
         endpoint = Path(temporary) / "checker.sock"
         worker = _worker_environment(environment, endpoint, root)
         owner = {**worker, "SWINGSET_SCRATCH_ADMIN_DSN": physical.dsn()}
-        child = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "swingset.cli",
-                "backup-check-serve",
-                "--socket",
-                str(endpoint),
-                "--root",
-                str(root),
-            ],
-            env=owner,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            start_new_session=True,
-        )
+        with (Path(temporary) / "checker.stderr").open("wb") as log:
+            child = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "swingset.cli",
+                    "backup-check-serve",
+                    "--socket",
+                    str(endpoint),
+                    "--root",
+                    str(root),
+                ],
+                env=owner,
+                stdout=subprocess.PIPE,
+                stderr=log,
+                start_new_session=True,
+            )
         try:
             until = time.monotonic() + 10
             while not endpoint.exists() and child.poll() is None and time.monotonic() < until:

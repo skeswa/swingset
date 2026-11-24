@@ -67,21 +67,23 @@ def test_private_checker_restores_and_rejects_changed_history_without_client_own
     endpoint = tmp_path / "checker.sock"
     environment = {**os.environ, "SWINGSET_SCRATCH_ADMIN_DSN": ensure_service().dsn()}
     environment.pop("SWINGSET_TEST_RUN", None)
-    child = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "swingset.cli",
-            "backup-check-serve",
-            "--socket",
-            str(endpoint),
-            "--root",
-            str(root),
-        ],
-        env=environment,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
+    stderr_log = tmp_path / "checker.stderr"
+    with stderr_log.open("wb") as log:
+        child = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "swingset.cli",
+                "backup-check-serve",
+                "--socket",
+                str(endpoint),
+                "--root",
+                str(root),
+            ],
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=log,
+        )
     try:
         until = time.monotonic() + 10
         while not endpoint.exists() and child.poll() is None and time.monotonic() < until:
@@ -114,12 +116,27 @@ def test_private_checker_restores_and_rejects_changed_history_without_client_own
         assert check(history, manifest_sha256=digest)["complete"]
         assert check(history, manifest_sha256=digest)["audit"]["equal"]
         with pytest.raises(TransportError, match="check failed"):
+            check(history, manifest_sha256="../private-object")
+        with pytest.raises(TransportError, match="check failed"):
             check(history, manifest_sha256="0" * 64)
         with pytest.raises(TransportError, match="outside"):
             check(tmp_path, manifest_sha256=digest)
     finally:
         child.terminate()
         child.communicate(timeout=10)
+    stderr = stderr_log.read_bytes()
+    events = [
+        json.loads(line)
+        for line in stderr.decode().splitlines()
+        if line.startswith('{"event":"backup_progress"')
+    ]
+    assert any(
+        event["operation"] == "backup_check"
+        and event["status"] == "completed"
+        and event.get("manifest_sha256") == digest
+        for event in events
+    )
+    assert b"../private-object" not in stderr
 
 
 @pytest.mark.parametrize("corrupt", [False, True])
@@ -145,22 +162,24 @@ def test_drill_uses_private_owner_job_without_client_credentials_and_cleans_ever
     service = ensure_service()
     environment = {**os.environ, "SWINGSET_SCRATCH_ADMIN_DSN": service.dsn()}
     environment.pop("SWINGSET_TEST_RUN", None)
-    child = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "swingset.cli",
-            "backup-check-serve",
-            "--socket",
-            str(endpoint),
-            "--root",
-            str(root),
-        ],
-        env=environment,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        start_new_session=True,
-    )
+    stderr_log = tmp_path / "checker.stderr"
+    with stderr_log.open("wb") as log:
+        child = subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "swingset.cli",
+                "backup-check-serve",
+                "--socket",
+                str(endpoint),
+                "--root",
+                str(root),
+            ],
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=log,
+            start_new_session=True,
+        )
     try:
         until = time.monotonic() + 10
         while not endpoint.exists() and child.poll() is None and time.monotonic() < until:
@@ -231,8 +250,8 @@ def test_drill_uses_private_owner_job_without_client_credentials_and_cleans_ever
             )
     finally:
         child.terminate()
-        stdout, stderr = child.communicate(timeout=10)
-        assert service.password.encode() not in stdout + stderr
+        stdout, _ = child.communicate(timeout=10)
+        assert service.password.encode() not in stdout + stderr_log.read_bytes()
 
 
 def test_readonly_probe_stays_responsive_during_real_restore_and_rejects_stale_listener(
@@ -271,12 +290,14 @@ checker.serve(endpoint,root,os.environ["SWINGSET_SCRATCH_ADMIN_DSN"])
 """
     env = {**os.environ, "SWINGSET_SCRATCH_ADMIN_DSN": ensure_service().dsn()}
     env.pop("SWINGSET_TEST_RUN", None)
-    process = subprocess.Popen(
-        [sys.executable, "-c", code, str(endpoint), str(root), str(busy), str(release)],
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
+    stderr_log = tmp_path / "checker.stderr"
+    with stderr_log.open("wb") as log:
+        process = subprocess.Popen(
+            [sys.executable, "-c", code, str(endpoint), str(root), str(busy), str(release)],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=log,
+        )
     client = None
     try:
         until = time.monotonic() + 10
@@ -338,5 +359,5 @@ checker.serve(endpoint,root,os.environ["SWINGSET_SCRATCH_ADMIN_DSN"])
         if client is not None:
             client.join(timeout=15)
         process.terminate()
-        stdout, stderr = process.communicate(timeout=10)
-        assert ensure_service().password.encode() not in stdout + stderr
+        stdout, _ = process.communicate(timeout=10)
+        assert ensure_service().password.encode() not in stdout + stderr_log.read_bytes()

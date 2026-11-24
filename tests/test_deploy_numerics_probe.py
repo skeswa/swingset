@@ -321,6 +321,8 @@ def test_run_restores_caller_signals_timer_and_umask(monkeypatch, tmp_path, fail
     old_timer = signal.setitimer(signal.ITIMER_REAL, 60)
 
     class Job:
+        elapsed_waived = False
+
         def __init__(self, directory, review):
             pass
 
@@ -506,3 +508,26 @@ def test_explicit_pair_operation_accepts_repeated_subject_with_multiple_candidat
     assert output["pairs"][0]["subject_id"] == output["pairs"][1]["subject_id"]
     assert output["pairs"][2]["subject_kind"] == "judge"
     assert not any(call[1] == "rm" for call in calls)
+
+
+def test_admitted_probe_after_old_elapsed_cutoffs_does_not_arm_owned_alarm(job, monkeypatch):
+    calls = mock_lifecycle(job, monkeypatch)
+    command = job.command
+    clock = [job.started]
+    job.elapsed_waived = True
+    monkeypatch.setattr(probe.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(signal, "setitimer", lambda *args: pytest.fail("unexpected alarm"))
+
+    def delayed(argv, **kwargs):
+        output = command(argv, **kwargs)
+        if argv[1] == "start":
+            clock[0] += 150
+        return output
+
+    monkeypatch.setattr(job, "command", delayed)
+    monkeypatch.setattr(probe, "_Probe", lambda directory, review: job)
+    result = probe.run(job.directory, job.directory / "review.json")
+    assert result["complete"]
+    assert result["probe_wall_seconds"] == 150
+    assert not result["overall_deadline_exhausted"]
+    assert not any(c[1] == "kill" for c in calls)

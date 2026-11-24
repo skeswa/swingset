@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from swingset.state import engine, postgres_backup, postgres_schema
-from swingset.state.postgres_copy import Copies
+from swingset.state.postgres_copy import Copies, CopyAdmission
 
+from .progress import database_session, identify_manifest, operation, report
 from .snapshot import current_runtime_identity
 from .transport import TransportError
 
@@ -75,6 +76,7 @@ def restore_check(
     manifest_sha256: str,
     registry_root: Path | None = None,
     checker_lock_fd: int | None = None,
+    admission: CopyAdmission | None = None,
 ) -> dict[str, Any]:
     """Verify every byte, restore into a private database and audit before dropping it."""
     postgres_backup.verify(
@@ -83,9 +85,11 @@ def restore_check(
         expected_manifest_sha256=manifest_sha256,
     )
     with Copies.for_admin(
-        admin_dsn, registry_root=registry_root, checker_lock_fd=checker_lock_fd
+        admin_dsn, registry_root=registry_root, checker_lock_fd=checker_lock_fd, admission=admission
     ) as copies:
         with copies.empty() as connection:
+            database_session("checker", connection)
+            report("restore_database", connection_role="checker")
             result = postgres_backup.restore(
                 history,
                 connection,
@@ -109,6 +113,7 @@ def _drill_restore(
     root: Path,
     registry_root: Path | None = None,
     checker_lock_fd: int | None = None,
+    admission: CopyAdmission | None = None,
 ) -> dict[str, Any]:
     """The privileged job owns both the fresh database and expanded file tree."""
     from .drill import _release
@@ -124,7 +129,7 @@ def _drill_restore(
     ):
         raise ValueError("invalid drill work directory")
     with Copies.for_admin(
-        admin_dsn, registry_root=registry_root, checker_lock_fd=checker_lock_fd
+        admin_dsn, registry_root=registry_root, checker_lock_fd=checker_lock_fd, admission=admission
     ) as copies:
         copies.own_directory(work, root=root)
         metadata = postgres_backup.verify(
@@ -133,6 +138,8 @@ def _drill_restore(
             expected_manifest_sha256=manifest_sha256,
         )["metadata"]
         with copies.empty() as connection:
+            database_session("checker", connection)
+            report("restore_database", connection_role="checker")
             result = postgres_backup.restore(
                 history,
                 connection,
@@ -149,7 +156,17 @@ def _drill_restore(
             )
             private.state_dir = state
             try:
-                with private.read_snapshot():
+                scope: contextlib.AbstractContextManager[None] = contextlib.nullcontext()
+                if admission is not None:
+                    from swingset.state.rehearsal_write import _session_timeouts
+
+                    if (
+                        private.info.host,
+                        private.info.port,
+                    ) != admission.endpoint() or private.info.dbname != connection.info.dbname:
+                        raise ValueError("checker reader belongs to another restore")
+                    scope = _session_timeouts(private)
+                with scope, private.read_snapshot():
                     release = _release(state, installed, connection=private)
             finally:
                 private.close()
@@ -168,39 +185,46 @@ def _dispatch(
     *,
     registry_root: Path | None = None,
     checker_lock_fd: int | None = None,
+    admission: CopyAdmission | None = None,
 ) -> dict[str, Any]:
-    expected = {"history", "manifest_sha256"}
-    drill = request.get("mode") == "drill"
-    if drill:
-        expected |= {"mode", "state"}
-    if set(request) != expected:
-        raise ValueError("invalid check request")
-    paths = {}
-    for key in ("history", "state") if drill else ("history",):
-        relative = request[key]
-        if not isinstance(relative, str) or Path(relative).is_absolute():
-            raise ValueError("invalid check path")
-        path = (root / relative).resolve(strict=True)
-        if not path.is_relative_to(root) or path == root:
-            raise ValueError("check path leaves the shared directory")
-        paths[key] = path
-    if drill:
-        return _drill_restore(
+    with operation("backup_check"):
+        report("validate_request")
+        expected = {"history", "manifest_sha256"}
+        drill = request.get("mode") == "drill"
+        if drill:
+            expected |= {"mode", "state"}
+        if set(request) != expected:
+            raise ValueError("invalid check request")
+        identify_manifest(request["manifest_sha256"])
+        paths = {}
+        for key in ("history", "state") if drill else ("history",):
+            relative = request[key]
+            if not isinstance(relative, str) or Path(relative).is_absolute():
+                raise ValueError("invalid check path")
+            path = (root / relative).resolve(strict=True)
+            if not path.is_relative_to(root) or path == root:
+                raise ValueError("check path leaves the shared directory")
+            paths[key] = path
+        report("check_history")
+        if drill:
+            return _drill_restore(
+                paths["history"],
+                paths["state"],
+                admin_dsn,
+                manifest_sha256=request["manifest_sha256"],
+                root=root,
+                registry_root=registry_root,
+                checker_lock_fd=checker_lock_fd,
+                admission=admission,
+            )
+        return restore_check(
             paths["history"],
-            paths["state"],
             admin_dsn,
             manifest_sha256=request["manifest_sha256"],
-            root=root,
             registry_root=registry_root,
             checker_lock_fd=checker_lock_fd,
+            admission=admission,
         )
-    return restore_check(
-        paths["history"],
-        admin_dsn,
-        manifest_sha256=request["manifest_sha256"],
-        registry_root=registry_root,
-        checker_lock_fd=checker_lock_fd,
-    )
 
 
 def _failure(error: Exception) -> dict[str, Any]:
@@ -216,7 +240,13 @@ def _failure(error: Exception) -> dict[str, Any]:
     }
 
 
-def _request(history: Path, *, manifest_sha256: str, state: Path | None = None) -> dict[str, Any]:
+def _request(
+    history: Path,
+    *,
+    manifest_sha256: str,
+    state: Path | None = None,
+    unbounded_owner_reply: bool = False,
+) -> dict[str, Any]:
     endpoint = os.environ.get("SWINGSET_BACKUP_CHECK_SOCKET")
     testing = endpoint is None and bool(os.environ.get("SWINGSET_TEST_RUN"))
     if endpoint is None and not testing:
@@ -235,6 +265,7 @@ def _request(history: Path, *, manifest_sha256: str, state: Path | None = None) 
             request.update(mode="drill", state=state.resolve().relative_to(root).as_posix())
     except ValueError:
         raise TransportError("backup check files are outside the shared check directory") from None
+    identify_manifest(manifest_sha256)
     if testing:
         from swingset.dev.services import ensure_service
 
@@ -249,6 +280,8 @@ def _request(history: Path, *, manifest_sha256: str, state: Path | None = None) 
                 client.settimeout(1800)
                 client.connect(endpoint)
                 client.sendall(json.dumps(request).encode() + b"\n")
+                if unbounded_owner_reply:
+                    client.settimeout(None)
                 with client.makefile("rb") as reply:
                     body = reply.readline(_LIMIT + 1)
             if len(body) > _LIMIT:
@@ -266,16 +299,38 @@ def _request(history: Path, *, manifest_sha256: str, state: Path | None = None) 
     return result
 
 
-def check(history: Path, *, manifest_sha256: str) -> dict[str, Any]:
-    return _request(history, manifest_sha256=manifest_sha256)
+def check(
+    history: Path,
+    *,
+    manifest_sha256: str,
+    unbounded_owner_reply: bool = False,
+) -> dict[str, Any]:
+    return _request(
+        history,
+        manifest_sha256=manifest_sha256,
+        unbounded_owner_reply=unbounded_owner_reply,
+    )
 
 
-def drill_check(history: Path, state: Path, *, manifest_sha256: str) -> dict[str, Any]:
+def drill_check(
+    history: Path,
+    state: Path,
+    *,
+    manifest_sha256: str,
+    unbounded_owner_reply: bool = False,
+) -> dict[str, Any]:
     """Ask the owner job to restore and hydrate without lending its credential."""
-    return _request(history, manifest_sha256=manifest_sha256, state=state)
+    return _request(
+        history,
+        manifest_sha256=manifest_sha256,
+        state=state,
+        unbounded_owner_reply=unbounded_owner_reply,
+    )
 
 
-def serve(endpoint: Path, root: Path, admin_dsn: str) -> None:
+def serve(
+    endpoint: Path, root: Path, admin_dsn: str, *, admission: CopyAdmission | None = None
+) -> None:
     """Serve bounded requests on a private shared-volume Unix socket."""
     import fcntl
     import socketserver
@@ -307,6 +362,7 @@ def serve(endpoint: Path, root: Path, admin_dsn: str) -> None:
                     admin_dsn,
                     registry_root=registry_root,
                     checker_lock_fd=guard.fileno(),
+                    admission=admission,
                 )
             except Exception as error:
                 result = _failure(error)
@@ -340,7 +396,10 @@ def serve(endpoint: Path, root: Path, admin_dsn: str) -> None:
         try:
             # Recover exact job-owned databases and directories after a killed owner.
             with Copies.for_admin(
-                admin_dsn, registry_root=registry_root, checker_lock_fd=guard.fileno()
+                admin_dsn,
+                registry_root=registry_root,
+                checker_lock_fd=guard.fileno(),
+                admission=admission,
             ):
                 pass
             with (

@@ -50,7 +50,7 @@ AUTHORIZATION = "from pathlib import Path;from swingset.deploy.security import r
 
 
 def _command(arguments: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(arguments, capture_output=True, text=True, timeout=180, check=False)
+    return subprocess.run(arguments, capture_output=True, text=True, check=False)
 
 
 class Operation:
@@ -150,7 +150,6 @@ class Operation:
                 raise RuntimeError("old authorization accepted a new incarnation")
 
     def ready(self) -> None:
-        deadline = time.monotonic() + 60
         for role in self.roles:
             identifier = self.cid(role)
             self.owned(identifier)
@@ -163,22 +162,34 @@ class Operation:
                     if result.returncode == 0:
                         if result.stdout.strip() != role:
                             raise RuntimeError("authorized role differs")
+                        if self.cid(role) != identifier:
+                            raise RuntimeError(
+                                "proof service incarnation changed before authorization"
+                            )
                         break
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("fresh authorization timed out")
+                state = self.owned(identifier)
+                if state["oom"] or state["status"] not in {"running", "created", "restarting"}:
+                    raise RuntimeError("proof service stopped, paused or OOM before authorization")
+                if self.cid(role) != identifier:
+                    raise RuntimeError("proof service incarnation changed before authorization")
                 time.sleep(0.2)
 
-    def services_running(self, roles: list[str], *, timeout: float = 15) -> list[dict[str, Any]]:
+    def services_running(
+        self, roles: list[str], *, timeout: float | None = None
+    ) -> list[dict[str, Any]]:
         """Worker authorization alone does not establish gateway readiness."""
-        deadline = time.monotonic() + timeout
+        deadline = None if timeout is None else time.monotonic() + timeout
+        identifiers = [self.cid(role) for role in roles]
         while True:
-            values = [self.owned(self.cid(role)) for role in roles]
+            if [self.cid(role) for role in roles] != identifiers:
+                raise RuntimeError("proof service incarnation changed before readiness")
+            values = [self.owned(identifier) for identifier in identifiers]
             for value in values:
                 if value["oom"] or value["status"] not in {"running", "created", "restarting"}:
                     raise RuntimeError("proof service stopped, paused or OOM")
             if all(value["running"] and value["status"] == "running" for value in values):
                 return values
-            if time.monotonic() >= deadline:
+            if deadline is not None and time.monotonic() >= deadline:
                 raise RuntimeError("proof services did not start before the deadline")
             time.sleep(0.2)
 
@@ -931,26 +942,19 @@ print(json.dumps({'address':address,'source':routed_source,'errno':error,'ipv6_f
             start_new_session=True,
         )
         try:
-            deadline = time.monotonic() + 15
             while True:
                 if process.poll() is not None:
                     raise RuntimeError("owned SSH tunnel exited before opening")
                 try:
                     self._request("127.0.0.1")
                     break
-                except OSError:
-                    if time.monotonic() >= deadline:
-                        raise
+                except ConnectionRefusedError:
                     time.sleep(0.2)
             self._public_denied()
             return {"tunnel_nonce_success": True, "nonloopback_denied": True}
         finally:
             process.terminate()
-            try:
-                stdout, stderr = process.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                stdout, stderr = process.communicate(timeout=5)
+            stdout, stderr = process.communicate()
             self.logs.append(
                 {"command": command, "exit": process.returncode, "stdout": stdout, "stderr": stderr}
             )

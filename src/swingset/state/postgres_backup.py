@@ -17,18 +17,21 @@ import uuid
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
+from functools import partial
+from itertools import count as row_counter
 from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
 from psycopg import sql
 
+from swingset.backup.progress import report
 from swingset.fetch.archive import Archive, canonical, durable_write
 
 from . import history_catalog as history
 from . import postgres_copy_codec, postgres_files
 from . import postgres_schema as schema
-from .postgres_import import Cell, _postgres_rows, _row_digest, _scalar
+from .postgres_import import Cell, _postgres_rows, _row_digest, _scalar, _update_cell_digest
 
 FORMAT = "swingset-postgres-history-v1"
 MANIFEST = "history.json"
@@ -49,12 +52,59 @@ def prepare(conn: Any) -> None:
     history.prepare(conn)
 
 
-def _hash(path: Path) -> str:
+def _hash(path: Path, *, progress: Callable[[int], None] | None = None) -> str:
     result = hashlib.sha256()
     with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1 << 20), b""):
+        for block in _track_bytes(iter(lambda: stream.read(1 << 20), b""), progress):
             result.update(block)
     return result.hexdigest()
+
+
+def _track_bytes[Block: (bytes, memoryview)](
+    blocks: Iterable[Block], progress: Callable[[int], None] | None
+) -> Iterator[Block]:
+    if progress is None:
+        yield from blocks
+        return
+    copied = 0
+    next_update = 16 << 20
+    for block in blocks:
+        yield block
+        copied += len(block)
+        if copied >= next_update:
+            progress(copied)
+            next_update = copied + (16 << 20)
+
+
+def _track_rows(
+    rows: Iterator[list[Cell]], progress: Callable[[int], None]
+) -> Iterator[list[Cell]]:
+    for index, row in enumerate(rows, 1):
+        yield row
+        if index % 8192 == 0:
+            progress(index)
+
+
+def _table_progress(
+    phase: str, table: str, tables_done: int, tables_total: int, rows_total: object
+) -> Callable[..., None]:
+    return partial(
+        report,
+        phase,
+        table=table,
+        tables_done=tables_done,
+        tables_total=tables_total,
+        **({"rows_total": rows_total} if type(rows_total) is int and rows_total >= 0 else {}),
+    )
+
+
+def _progress_counter(
+    show: Callable[..., None], field: str, **fields: str | int
+) -> Callable[[int], None]:
+    def update(value: int) -> None:
+        show(**fields, **{field: value})
+
+    return update
 
 
 def _sync_directory(path: Path) -> None:
@@ -72,14 +122,41 @@ def _relative(name: str) -> Path:
     return path
 
 
+def _immutable_columns(table: str, names: tuple[str, ...], cells: list[Cell]) -> set[str]:
+    fields = history.immutable_fields(
+        table, {name: cell.value for name, cell in zip(names, cells, strict=True)}
+    )
+    keep = set(fields)
+    if table in schema.ROWID_TABLES:
+        keep.add("rowid")
+    return keep
+
+
 def _immutable_rows(conn: Any, table: str) -> Iterator[list[Cell]]:
-    names = (*schema.semantic_columns(table), *(("rowid",) if table in schema.ROWID_TABLES else ()))
+    names = _columns(table)
     for cells in _postgres_rows(conn, table, physical=True, predicate=history.where(table)):
-        fields = history.immutable_fields(
-            table, {name: cell.value for name, cell in zip(names, cells, strict=True)}
-        )
-        keep = set(fields) | ({"rowid"} if table in schema.ROWID_TABLES else set())
+        keep = _immutable_columns(table, names, cells)
         yield [cell for name, cell in zip(names, cells, strict=True) if name in keep]
+
+
+def _export_row_digests(
+    conn: Any, table: str, *, progress: Callable[[int], None] | None = None
+) -> tuple[int, str, str]:
+    names = _columns(table)
+    full, immutable = hashlib.sha256(), hashlib.sha256()
+    count = 0
+    rows = _postgres_rows(conn, table, physical=True, predicate=history.where(table))
+    for cells in rows if progress is None else _track_rows(rows, progress):
+        keep = _immutable_columns(table, names, cells)
+        full.update(struct.pack(">Q", len(cells)))
+        immutable.update(struct.pack(">Q", len(keep)))
+        for name, cell in zip(names, cells, strict=True):
+            if name in keep:
+                _update_cell_digest(cell, full.update, immutable.update)
+            else:
+                _update_cell_digest(cell, full.update)
+        count += 1
+    return count, full.hexdigest(), immutable.hexdigest()
 
 
 class _FileFlushes:
@@ -115,25 +192,32 @@ class _FileFlushes:
 
 
 def _copy_out(
-    conn: Any, statement: str, path: Path, *, flush: Callable[[int], None] | None = None
+    conn: Any,
+    statement: str,
+    path: Path,
+    *,
+    flush: Callable[[int], None] | None = None,
+    progress: Callable[[int], None] | None = None,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with (
         pa.output_stream(str(path), compression="zstd") as output,
         conn.cursor().copy(statement) as source,
     ):
-        for block in source:
+        for block in _track_bytes(source, progress):
             output.write(block)
     with path.open("rb") as handle:
         (flush or os.fsync)(handle.fileno())
 
 
-def _copy_in(conn: Any, statement: str, path: Path) -> None:
+def _copy_in(
+    conn: Any, statement: str, path: Path, *, progress: Callable[[int], None] | None = None
+) -> None:
     with (
         pa.input_stream(str(path), compression="zstd") as source,
         conn.cursor().copy(statement) as target,
     ):
-        while block := source.read(1 << 16):
+        for block in _track_bytes(iter(lambda: source.read(1 << 16), b""), progress):
             target.write(block)
 
 
@@ -148,7 +232,33 @@ def _quoted_columns(columns: tuple[str, ...]) -> str:
     return ",".join('"' + column + '"' for column in columns)
 
 
-def _retained_file(conn: Any, name: str) -> bool:
+class UnclassifiedStateFile(ValueError):
+    """A captured state file that no backup rule names."""
+
+
+# Operator scratch that production keeps in its state directory: helper
+# scripts, reports and rehearsal output from one-off operations. Nothing in the
+# pipeline reads these files, and the journal holds each operation's receipt,
+# so a backup leaves them out
+# ([D-0296](../../../journal/decisions/0296-leave-operator-scratch-out-of-history-backups.md)).
+_OPERATOR_SCRATCH_FILES = frozenset(
+    {
+        "dcn-origin-event-days.json",
+        "dcn-origin-robots-cache.json",
+        "overnight-registry-result.json",
+        "overnight-registry-worker.py",
+    }
+)
+
+
+def _file_rule(name: str) -> bool | None:
+    """Say whether a backup keeps a state file, without asking the database.
+
+    True keeps it and False leaves it out. None means the file is a stored
+    object, which is kept only when its `ops.objects` row is history. A name
+    that no rule covers raises, so a new kind of file cannot be dropped
+    silently.
+    """
     path = _relative(name)
     if path.name == "database.json" or path.name == ".env":
         raise ValueError("destination credentials must never enter a history backup")
@@ -157,14 +267,7 @@ def _retained_file(conn: Any, name: str) -> bool:
     if path.parts[0] == "objects":
         if len(path.parts) != 4:
             raise ValueError("object path has an unsupported layout")
-        kind, digest = path.parts[1], path.name
-        return (
-            conn.execute(
-                f"SELECT 1 FROM ops.objects o JOIN {history.marker('objects')} h USING(class,digest) WHERE o.class=%s AND o.digest=%s",
-                (kind, digest),
-            ).fetchone()
-            is not None
-        )
+        return None
     if path.parts[0] == "candidates":
         return path.name in {"BUILT", "PUBLISHING", "PUBLISHED"} or path.parts[-2:] == (
             "_meta",
@@ -184,6 +287,8 @@ def _retained_file(conn: Any, name: str) -> bool:
         return True
     if path.as_posix() == "seed.json":
         return False
+    if len(path.parts) == 1 and path.name in _OPERATOR_SCRATCH_FILES:
+        return False
     if path.parts[0] in {
         "verification",
         "runs",
@@ -191,6 +296,7 @@ def _retained_file(conn: Any, name: str) -> bool:
         ".cache",
         "gc",
         "checkpoints",
+        "operations",
     } or path.name in {
         "state.sqlite",
         "state.sqlite-wal",
@@ -204,7 +310,43 @@ def _retained_file(conn: Any, name: str) -> bool:
 
     if is_lock_file(path.name):
         return False
-    raise ValueError("state file has no history backup rule: " + name)
+    raise UnclassifiedStateFile("state file has no history backup rule: " + name)
+
+
+def check_file_rules(names: Iterable[str]) -> None:
+    """Refuse a capture that holds a file no rule names, listing every such file.
+
+    The export applies the same rules file by file, but only after it has
+    selected history and written every table, which takes hours on the full
+    database. This check takes seconds, so it runs first.
+    """
+    unknown = []
+    for name in names:
+        try:
+            _file_rule(name)
+        except UnclassifiedStateFile:
+            unknown.append(name)
+    if unknown:
+        unknown.sort()
+        tops = sorted({Path(name).parts[0] for name in unknown})
+        raise UnclassifiedStateFile(
+            f"{len(unknown)} state files have no history backup rule, under "
+            f"{', '.join(tops[:20])}; first: {unknown[0]}"
+        )
+
+
+def _retained_file(conn: Any, name: str) -> bool:
+    rule = _file_rule(name)
+    if rule is not None:
+        return rule
+    path = _relative(name)
+    return (
+        conn.execute(
+            f"SELECT 1 FROM ops.objects o JOIN {history.marker('objects')} h USING(class,digest) WHERE o.class=%s AND o.digest=%s",
+            (path.parts[1], path.name),
+        ).fetchone()
+        is not None
+    )
 
 
 def _check_content(name: str, path: Path) -> None:
@@ -311,6 +453,7 @@ def export(
         raise ValueError("call prepare(conn) before pinning the read-only snapshot")
     if set(metadata or {}) - _METADATA:
         raise ValueError("unknown publication/tool metadata field")
+    check_file_rules(files)
     started = time.monotonic()
     target.parent.mkdir(parents=True, exist_ok=True)
     work = target.with_name("." + target.name + ".building-" + uuid.uuid4().hex)
@@ -318,6 +461,7 @@ def export(
     flushes = _FileFlushes()
     try:
         counts = history.select_history(conn, files=files)
+        report("export_file_closure", files_total=len(files))
         epoch = conn.execute(
             "SELECT epoch FROM plan.event_pressure_state WHERE singleton=1"
         ).fetchone()
@@ -344,45 +488,66 @@ def export(
             "reset_anchors": reset_anchors,
             "rebuild_units": _rebuild_inventory(conn),
         }
-        for table in schema.reference_manifest()["tables"]:
+        tables = schema.reference_manifest()["tables"]
+        for index, table in enumerate(tables):
+            show = _table_progress("export_tables", table, index, len(tables), counts[table])
             table_file = f"tables/{schema.namespace(table)}.{table}.copy.zst"
             key_file = f"keys/{schema.namespace(table)}.{table}.copy.zst"
             columns = _quoted_columns(_columns(table))
             key_columns = _quoted_columns(history.keys(table))
             order = ",".join(f'"{name}"::text COLLATE "C"' for name in history.keys(table))
+            show(step="copy_data", bytes_done=0)
             _copy_out(
                 conn,
                 f"COPY(SELECT {columns} FROM {schema.qualified(table)} WHERE {history.where(table)} ORDER BY {order}) TO STDOUT WITH(FORMAT binary)",
                 work / table_file,
                 flush=flushes.submit,
+                progress=_progress_counter(show, "bytes_done", step="copy_data"),
             )
+            show(step="copy_keys", bytes_done=0)
             _copy_out(
                 conn,
                 f"COPY(SELECT {key_columns} FROM {schema.qualified(table)} WHERE {history.where(table)} ORDER BY {order}) TO STDOUT WITH(FORMAT binary)",
                 work / key_file,
                 flush=flushes.submit,
+                progress=_progress_counter(show, "bytes_done", step="copy_keys"),
             )
-            count, digest = _row_digest(
-                _postgres_rows(conn, table, physical=True, predicate=history.where(table))
+            show(step="hash_rows", rows_done=0)
+            row_count, digest, immutable_digest = _export_row_digests(
+                conn,
+                table,
+                progress=_progress_counter(show, "rows_done", step="hash_rows"),
             )
-            immutable_count, immutable_digest = _row_digest(_immutable_rows(conn, table))
-            if count != counts[table] or immutable_count != count:
+            if row_count != counts[table]:
                 raise RuntimeError("history selection changed within the pinned snapshot")
+            show(step="hash_data", bytes_done=0)
+            data_digest = _hash(
+                work / table_file, progress=_progress_counter(show, "bytes_done", step="hash_data")
+            )
+            show(step="hash_keys", bytes_done=0)
+            key_digest = _hash(
+                work / key_file, progress=_progress_counter(show, "bytes_done", step="hash_keys")
+            )
             rule = history.classification(table)
             manifest["tables"][table] = {
                 "class": rule.kind,
                 "history_rule": rule.history_rule,
                 "reset_rule": rule.reset_rule,
                 "columns": list(_columns(table)),
-                "rows": count,
+                "rows": row_count,
                 "sha256": digest,
                 "immutable_sha256": immutable_digest,
                 "data": table_file,
-                "data_sha256": _hash(work / table_file),
+                "data_sha256": data_digest,
                 "keys": key_file,
-                "keys_sha256": _hash(work / key_file),
+                "keys_sha256": key_digest,
             }
-        for name, source in sorted(files.items()):
+        report("export_tables", tables_done=len(tables), tables_total=len(tables))
+        file_bytes = 0
+        report("export_files", files_done=0, bytes_done=0)
+        for index, (name, source) in enumerate(sorted(files.items())):
+            if index % 128 == 0:
+                report("export_files", files_done=len(manifest["files"]), bytes_done=file_bytes)
             parts = Path(name).parts
             if (
                 parts
@@ -400,8 +565,12 @@ def export(
                 shutil.copyfileobj(input_file, output_file, length=1 << 20)
                 output_file.flush()
                 flushes.submit(output_file.fileno())
-            manifest["files"][name] = {"sha256": _hash(copied), "bytes": copied.stat().st_size}
+            size = copied.stat().st_size
+            manifest["files"][name] = {"sha256": _hash(copied), "bytes": size}
+            file_bytes += size
+        report("export_files", files_done=len(manifest["files"]), bytes_done=file_bytes)
         # Every data descriptor is durable before the manifest can name it.
+        report("export_finalize")
         flushes.wait()
         # File flushes do not persist their directory entries. Commit children
         # before their parents, including every newly created retained subtree.
@@ -413,11 +582,13 @@ def export(
         _sync_directory(work)
         os.replace(work, target)
         _sync_directory(target.parent)
-        return {
+        result = {
             **manifest,
             "manifest_sha256": _hash(target / MANIFEST),
             "bytes": sum(path.stat().st_size for path in target.rglob("*") if path.is_file()),
         }
+        report("export_complete", tables_done=len(tables), files_done=len(manifest["files"]))
+        return result
     except BaseException:
         flushes.close()
         shutil.rmtree(work, ignore_errors=True)
@@ -433,6 +604,7 @@ def verify(
     expected_manifest_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Check every copied byte before any destination database/file mutation."""
+    report("verify_manifest")
     manifest_path = source / MANIFEST
     if expected_manifest_sha256 is not None and _hash(manifest_path) != expected_manifest_sha256:
         raise ValueError("history backup manifest digest differs")
@@ -475,15 +647,24 @@ def verify(
         raise ValueError("history backup operational epoch floor is absent or invalid")
     expected_paths = {MANIFEST}
     decoded_files = postgres_files.OfflineClosure()
-    for table, entry in manifest["tables"].items():
+    tables = manifest["tables"]
+    for index, (table, entry) in enumerate(tables.items()):
+        show = _table_progress("verify_tables", table, index, len(tables), entry.get("rows"))
+        show(step="hash_streams")
         if entry.get("columns") != list(_columns(table)):
             raise ValueError("backup column order differs from the retained schema")
         for field in ("data", "keys"):
+            step = "hash_data" if field == "data" else "hash_keys"
+            show(step=step, bytes_done=0)
             name = str(entry[field])
             path = source / _relative(name)
             if (
                 not path.resolve().is_relative_to(source.resolve())
-                or _hash(path) != entry[field + "_sha256"]
+                or _hash(
+                    path,
+                    progress=_progress_counter(show, "bytes_done", step=step),
+                )
+                != entry[field + "_sha256"]
             ):
                 raise ValueError("a history table/key stream digest differs")
             expected_paths.add(name)
@@ -495,6 +676,7 @@ def verify(
         key_names = history.keys(table)
         key_types = {column["name"]: column["type"] for column in columns}
         key_checksum = hashlib.sha256()
+        row_numbers = row_counter(1)
 
         def decoded_row(
             row: dict[str, Any],
@@ -502,6 +684,8 @@ def verify(
             key_names: tuple[str, ...] = key_names,
             key_types: dict[str, Any] = key_types,
             key_checksum: Any = key_checksum,
+            show: Callable[..., None] = show,
+            row_numbers: Iterator[int] = row_numbers,
         ) -> None:
             decoded_files.row(table, row)
             key_checksum.update(struct.pack(">Q", len(key_names)))
@@ -510,55 +694,75 @@ def verify(
                 key_checksum.update(cell.tag + struct.pack(">Q", cell.length))
                 for block in cell.blocks():
                     key_checksum.update(block)
+            rows_done = next(row_numbers)
+            if rows_done % 8192 == 0:
+                show(step="decode_data", rows_done=rows_done)
 
         def decoded_text(column: str, blocks: Iterable[bytes], table: str = table) -> None:
             decoded_files.text(table, column, blocks)
 
-        count, digest = postgres_copy_codec.audit(
+        show(step="decode_data", rows_done=0)
+        row_count, digest = postgres_copy_codec.audit(
             source / entry["data"],
             columns,
             collect=decoded_files.COLUMNS.get(table, frozenset()) | frozenset(key_names),
             on_row=decoded_row,
             on_text=decoded_text,
         )
-        if count != entry["rows"] or digest != entry["sha256"]:
+        if row_count != entry["rows"] or digest != entry["sha256"]:
             raise ValueError("binary COPY typed rows differ from the retained table audit")
         key_columns = [
             next(column for column in columns if column["name"] == name)
             for name in history.keys(table)
         ]
+        show(step="decode_keys")
         key_count, key_digest = postgres_copy_codec.audit(source / entry["keys"], key_columns)
-        if key_count != count or key_digest != key_checksum.hexdigest():
+        if key_count != row_count or key_digest != key_checksum.hexdigest():
             raise ValueError("binary COPY keys differ from their decoded table rows")
-    for name, entry in manifest["files"].items():
+    report("verify_tables", tables_done=len(tables), tables_total=len(tables))
+    file_total = len(manifest["files"])
+    file_bytes = 0
+    for index, (name, entry) in enumerate(manifest["files"].items()):
+        if index % 128 == 0:
+            report("verify_files", files_done=index, files_total=file_total, bytes_done=file_bytes)
         path = source / "files" / _relative(name)
         if (
             not path.resolve().is_relative_to(source.resolve())
-            or path.stat().st_size != entry["bytes"]
+            or (size := path.stat().st_size) != entry["bytes"]
             or _hash(path) != entry["sha256"]
         ):
             raise ValueError("a history file digest differs")
         _check_content(name, path)
         expected_paths.add("files/" + name)
+        file_bytes += size
+    report("verify_files", files_done=file_total, files_total=file_total, bytes_done=file_bytes)
+    report("verify_file_closure", files_total=file_total)
     actual_paths = {
         path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file()
     }
     if actual_paths != expected_paths:
         raise ValueError("history backup file closure differs")
     decoded_files.verify(source, manifest)
+    report("verify_complete", tables_done=len(tables), files_done=file_total)
     return manifest
 
 
 def _load_keys(conn: Any, source: Path, manifest: Mapping[str, Any]) -> None:
+    report("audit_prepare")
     prepare(conn)
     conn.execute("DELETE FROM pg_temp._swingset_history_tokens")
-    for table, entry in manifest["tables"].items():
+    tables = manifest["tables"]
+    for index, (table, entry) in enumerate(tables.items()):
+        show = _table_progress("audit_keys", table, index, len(tables), entry["rows"])
+        show(bytes_done=0)
         conn.execute(f"DELETE FROM {history.marker(table)}")
         _copy_in(
             conn,
             f"COPY {history.marker(table)}({_quoted_columns(history.keys(table))}) FROM STDIN WITH(FORMAT binary)",
             source / entry["keys"],
+            progress=_progress_counter(show, "bytes_done"),
         )
+    report("audit_keys", tables_done=len(tables), tables_total=len(tables))
 
 
 def _copied_reference_rows(
@@ -682,6 +886,7 @@ def audit(conn: Any, source: Path, *, after_rebuild: bool = False) -> dict[str, 
     """Exact history before workers; immutable old fields/keys after rebuilding."""
     manifest = verify(source)
     _load_keys(conn, source, manifest)
+    report("audit_setup")
     if after_rebuild:
         _prepare_object_clocks(conn, source, manifest)
     results = {}
@@ -690,7 +895,10 @@ def audit(conn: Any, source: Path, *, after_rebuild: bool = False) -> dict[str, 
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         baseline, current = _control_revision(conn, source, manifest) if after_rebuild else (0, 0)
         object_clocks = _check_object_clocks(conn) if after_rebuild else None
-        for table, entry in manifest["tables"].items():
+        tables = manifest["tables"]
+        for index, (table, entry) in enumerate(tables.items()):
+            show = _table_progress("audit_tables", table, index, len(tables), entry["rows"])
+            show(rows_done=0)
             rows = (
                 _paused_history(conn, source, manifest, baseline, current, transitions)
                 if after_rebuild and table == "operator_pauses"
@@ -698,14 +906,19 @@ def audit(conn: Any, source: Path, *, after_rebuild: bool = False) -> dict[str, 
                 if after_rebuild
                 else _postgres_rows(conn, table, physical=True, predicate=history.where(table))
             )
-            count, digest = _row_digest(rows)
+            count, digest = _row_digest(_track_rows(rows, _progress_counter(show, "rows_done")))
             wanted = entry["immutable_sha256"] if after_rebuild else entry["sha256"]
             if count != entry["rows"] or digest != wanted:
                 raise RuntimeError(f"restored history differs: {table}")
             results[table] = {"rows": count, "sha256": digest}
-        for table in manifest["tables"]:
+        report("audit_tables", tables_done=len(tables), tables_total=len(tables))
+        for index, table in enumerate(tables):
+            report("audit_references", table=table, tables_done=index, tables_total=len(tables))
             history._json_rows(conn, table, after_rebuild=after_rebuild)
+        report("audit_references", tables_done=len(tables), tables_total=len(tables))
+        report("audit_closure")
         history.assert_closed(conn, after_rebuild=after_rebuild)
+    report("audit_complete", tables_done=len(tables))
     return {
         "equal": True,
         "after_rebuild": after_rebuild,
@@ -753,6 +966,7 @@ def restore(
     )
     from .postgres_bootstrap import initialize_tables
 
+    report("restore_prepare")
     phases = schema.migration_phases()
     with conn.transaction():
         try:
@@ -761,13 +975,19 @@ def restore(
             raise ValueError(
                 "history restore requires a fresh or prepared destination database: " + str(exc)
             ) from exc
-    for table, entry in manifest["tables"].items():
+    tables = manifest["tables"]
+    for index, (table, entry) in enumerate(tables.items()):
+        show = _table_progress("restore_tables", table, index, len(tables), entry["rows"])
+        show(bytes_done=0)
         with conn.transaction():
             _copy_in(
                 conn,
                 f"COPY {schema.qualified(table)}({_quoted_columns(_columns(table))}) FROM STDIN WITH(FORMAT binary)",
                 source / entry["data"],
+                progress=_progress_counter(show, "bytes_done"),
             )
+    report("restore_tables", tables_done=len(tables), tables_total=len(tables))
+    report("restore_schema", step="reset")
     with conn.transaction():
         for table, rows in _RESET.items():
             fields = _quoted_columns(schema.semantic_columns(table))
@@ -799,7 +1019,9 @@ def restore(
                 "SELECT setval(pg_get_serial_sequence(%s,%s),%s,%s)",
                 (schema.qualified(entry["table"]), entry["column"], max(1, floor), floor > 0),
             )
+        report("restore_schema", step="constraints")
         conn.execute(phases["constraints"], prepare=False)
+        report("restore_schema", step="triggers")
         conn.execute(phases["triggers"], prepare=False)
         if phases["forward"]:
             conn.execute(phases["forward"], prepare=False)
@@ -807,6 +1029,8 @@ def restore(
         schema.stamp_schema(conn)
         schema.verify(conn)
     exact = audit(conn, source)
+    file_total = len(manifest["files"])
+    report("restore_file_closure", files_total=file_total)
     with conn.transaction():
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         postgres_files.verify(
@@ -816,13 +1040,24 @@ def restore(
         )
     copied = 0
     if files_target is not None:
-        for name, entry in manifest["files"].items():
+        for index, (name, entry) in enumerate(manifest["files"].items()):
+            if index % 128 == 0:
+                report("restore_check_files", files_done=index, files_total=file_total)
             destination = files_target / _relative(name)
             if destination.exists() and (
                 not destination.is_file() or _hash(destination) != entry["sha256"]
             ):
                 raise ValueError("history restore would overwrite unrelated destination files")
-        for name in manifest["files"]:
+        report("restore_check_files", files_done=file_total, files_total=file_total)
+        file_bytes = 0
+        for name, entry in manifest["files"].items():
+            if copied % 128 == 0:
+                report(
+                    "restore_files",
+                    files_done=copied,
+                    files_total=file_total,
+                    bytes_done=file_bytes,
+                )
             destination = files_target / _relative(name)
             destination.parent.mkdir(parents=True, exist_ok=True)
             if not destination.exists():
@@ -841,6 +1076,8 @@ def restore(
                 finally:
                     staged.unlink(missing_ok=True)
             copied += 1
+            file_bytes += int(entry["bytes"])
+        report("restore_files", files_done=copied, files_total=file_total, bytes_done=file_bytes)
         baseline = manifest["metadata"].get("baseline_candidate")
         if baseline is not None:
             if Path(baseline).name != baseline or baseline in {".", ".."}:
@@ -849,11 +1086,14 @@ def restore(
             if not required.is_file():
                 raise ValueError("backup baseline publication receipt is missing")
             os.symlink(Path("candidates") / baseline, files_target / "baseline")
+    report("restore_finalize", step="grant_roles")
     with conn.transaction():
         schema.grant_roles(conn)
     # Native ANALYZE uses per-table transactions outside an explicit block.
     # Committed catalog ACLs cannot deadlock with automatic statistics updates.
+    report("restore_finalize", step="analyze")
     conn.execute("ANALYZE")
+    report("restore_complete", tables_done=len(tables), files_done=copied)
     return {
         "complete": True,
         "audit": exact,

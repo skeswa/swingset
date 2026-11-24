@@ -219,8 +219,9 @@ weekly session.
     write (owner: keep it blocked, stop re-fetching). A waiting row wakes only
     on its clock, not when its inputs change, so the two zstd units needed an
     operator requeue. Left: a `swingset watch retire` command if this recurs,
-    an optional extractor for the 2016 events-map captures, and stopping
-    registry-dump parse work.
+    and an optional extractor for the 2016 events-map captures. The Stage 2
+    rehearsal now excludes manual dumps from ordinary parse selection and
+    [retired its three stale tokens](../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#november-29-manual-registry-and-failed-parse-reconciliation).
 18. Deduplicate the mm2025 eepro index, which lists every file under two letter
     cases (`Strictlies.html` and `strictlies.html`); six pairs are both accepted
     with identical content, so contests may count twice. Then admit the two

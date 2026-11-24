@@ -90,6 +90,7 @@ def activate(
     from swingset.state.control_lock import control_lock
     from swingset.state.environment import identity
     from swingset.state.inputs import load
+    from swingset.state.rehearsal_write import elapsed_waived
 
     from .checkpoint import CheckpointError
     from .snapshot import current_runtime_identity
@@ -155,7 +156,7 @@ def activate(
             if bundle_hash is None:
                 raise CheckpointError("restored materializations have no retained input bundle")
             options: dict[str, Any] = {
-                "seconds": seconds,
+                "seconds": float("inf") if elapsed_waived(connection) else seconds,
                 "max_units": max_units,
                 "bootstrap_cache": False,
                 "inventory": inventory,

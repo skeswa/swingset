@@ -46,6 +46,9 @@ the registry records an event by series and "Month YYYY" and appears to
 use the month results were reported (**unverified**; checked during the
 bootstrap sweep by comparing registry months to calendar dates). This
 lets registry placements match event editions by series name and month.
+When two registry occurrences tie on placement time and snapshot, the
+inventory gives the later reporting month precedence for the series name.
+The placement key breaks any remaining ties.
 The implementation preserves registry `wsdc-*` and calendar `slug-*` series
 IDs and stores the reconciled edition in `registry_placements.event_id`,
 which the year unit of the placement's reporting month sets

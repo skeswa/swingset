@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import json
+from itertools import pairwise
+
 import pytest
 from test_postgres_schema import fresh_database  # noqa: F401
 
 from swingset.state import history_catalog as history
+from swingset.state import postgres_import
 from swingset.state import postgres_schema as schema
 
 
@@ -150,6 +154,174 @@ def test_closure_keeps_json_previous_and_current_anchor_targets(fresh_database):
         conn.execute(f"DELETE FROM {history.marker('source_generations')}")
         with pytest.raises(RuntimeError, match="JSON identity"):
             history.assert_closed(conn)
+
+
+def test_history_progress_reports_completed_work_and_only_catalog_names(
+    fresh_database,  # noqa: F811
+    tmp_path,
+    monkeypatch,
+):
+    _, _, conn = fresh_database
+    seed_history(conn)
+    conn.execute(
+        "INSERT INTO ops.runs(run_id,started_at,dry_run) "
+        "SELECT 'private-run-key-' || i,'2026-11-04T00:00:00Z',0 FROM generate_series(1,%s) i",
+        (history._JSON_BATCH_ROWS,),
+    )
+    history.prepare(conn)
+    events = []
+    monkeypatch.setattr(history, "report", lambda phase, **fields: events.append((phase, fields)))
+    manifest = tmp_path / "private-file-name.json"
+    manifest.write_text('["private-file-token"]')
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        counts = history.select_history(conn, files={"candidates/private-file-name.json": manifest})
+        token_count = conn.execute(
+            "SELECT count(*) FROM pg_temp._swingset_history_tokens"
+        ).fetchone()[0]
+
+    phases = list(dict.fromkeys(phase for phase, _ in events))
+    assert phases == ["history_roots", "history_seed_files", "history_discovery", "history_closure"]
+    for field in (
+        "retained_keys",
+        "json_rows_completed",
+        "unique_tokens_inserted",
+        "seed_files_completed",
+        "discovery_round",
+    ):
+        values = [fields[field] for _, fields in events]
+        assert values == sorted(values)
+    final_phase, final = events[-1]
+    assert final_phase == "history_closure"
+    assert final["step"] == "complete"
+    assert final["retained_keys"] == sum(counts.values())
+    assert final["unique_tokens_inserted"] == token_count
+    assert final["seed_files_completed"] == 1
+    assert final["json_rows_completed"] > 0
+    assert final["discovery_round"] > 0
+    assert any(fields.get("source") == "tokens" for _, fields in events)
+    run_rows = [
+        fields["json_rows_completed"]
+        for phase, fields in events
+        if phase == "history_discovery" and fields.get("table") == "runs"
+    ]
+    assert [end - start for start, end in pairwise(run_rows)] == [
+        history._JSON_BATCH_ROWS,
+        1,
+    ]
+    assert "private-file" not in str(events)
+    assert "private-run-key" not in str(events)
+    assert "source-previous" not in str(events)
+
+
+def test_file_reference_reaches_a_cycle_and_resets_on_next_selection(fresh_database, tmp_path):  # noqa: F811
+    _, _, conn = fresh_database
+    seed_history(conn)
+    conn.execute(
+        """INSERT INTO derive.derivation_payloads(payload_sha256,payload_json)
+           VALUES ('file-first','{"next":"file-second"}'),('file-second','{"prev":"file-first"}')"""
+    )
+    manifest = tmp_path / "fixture.json"
+    manifest.write_text('{"keep":"file-first"}')
+    history.prepare(conn)
+    selected = history.marker("derivation_payloads")
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        history.select_history(conn, files={"candidates/fixture.json": manifest})
+        assert conn.execute(
+            f"SELECT payload_sha256,discovery_round FROM {selected} WHERE payload_sha256 IN ('file-first','file-second') ORDER BY payload_sha256"
+        ).fetchall() == [("file-first", 1), ("file-second", 2)]
+        history.select_history(conn)
+        assert conn.execute(f"SELECT payload_sha256 FROM {selected}").fetchall() == [
+            ("history-payload",)
+        ]
+
+
+def test_batched_history_json_matches_chunk_reader(fresh_database, monkeypatch):  # noqa: F811
+    _, _, conn = fresh_database
+    schema.migrate(conn)
+    history.prepare(conn)
+    fields = [
+        json.dumps(
+            {"clé": json.dumps({"réf": f"identity-{index}"}, ensure_ascii=False)},
+            ensure_ascii=False,
+        )
+        for index in range(history._JSON_BATCH_ROWS + 1)
+    ]
+    fields.extend(
+        [
+            None,
+            "",
+            '["' + " " * (history._SHORT_JSON_BYTES - 4) + '"]',
+            '["' + " " * (history._SHORT_JSON_BYTES - 4) + 'é"]',
+            '["' + " " * (postgres_import.CHUNK - 3) + 'é-split-identity"]',
+        ]
+    )
+    marker = history.marker("runs")
+    tokens = "pg_temp._swingset_history_tokens"
+    with conn.transaction():
+        for index, value in enumerate([*fields, '["identity-0","next-round"]']):
+            run_id = f"fixture-run-{index}"
+            conn.execute(
+                "INSERT INTO ops.runs(run_id,started_at,dry_run,summary_json) VALUES(%s,'2026-11-04T00:00:00Z',0,%s)",
+                (run_id, value),
+            )
+            conn.execute(
+                f"INSERT INTO {marker}(run_id,discovery_round) VALUES(%s,%s)",
+                (run_id, 1 if index < len(fields) else 2),
+            )
+        expected = {
+            token
+            for index in range(len(fields))
+            for batch in history._token_blocks(
+                postgres_import._postgres_text(
+                    conn, "runs", "summary_json", (f"fixture-run-{index}",)
+                )
+            )
+            for token in batch
+        }
+        stream_reads = []
+        insert_sizes = []
+        stream = postgres_import._postgres_text
+        insert = history._insert_tokens
+
+        def record_stream(connection, table, column, key):
+            stream_reads.append(key)
+            return stream(connection, table, column, key)
+
+        def record_insert(connection, batch, token_round):
+            insert_sizes.append(len(batch))
+            return insert(connection, batch, token_round)
+
+        monkeypatch.setattr(postgres_import, "_postgres_text", record_stream)
+        monkeypatch.setattr(history, "_insert_tokens", record_insert)
+        assert history._json_rows(conn, "runs", round_id=1, token_round=2) == len(expected)
+        assert set(conn.execute(f"SELECT token,discovery_round FROM {tokens}")) == {
+            (token, 2) for token in expected
+        }
+        assert set(stream_reads) == {
+            (f"fixture-run-{len(fields) - 2}",),
+            (f"fixture-run-{len(fields) - 1}",),
+        }
+        assert len(insert_sizes) < len(fields)
+        assert history._json_rows(conn, "runs", round_id=2, token_round=3) == 1
+        assert set(conn.execute(f"SELECT token,discovery_round FROM {tokens}")) == {
+            (token, 2) for token in expected
+        } | {("next-round", 3)}
+        assert conn.execute(f"SELECT count(*) FROM {marker} WHERE expanded").fetchone() == (0,)
+
+        conn.execute(f"DELETE FROM {tokens}")
+        assert history._json_rows(conn, "runs", after_rebuild=True) == 0
+        assert conn.execute(f"SELECT count(*) FROM {marker} WHERE expanded").fetchone() == (
+            len(fields) + 1,
+        )
+        assert history._json_rows(conn, "runs") == 0
+        conn.execute(f"UPDATE {marker} SET expanded=FALSE WHERE discovery_round=2")
+        assert history._json_rows(conn, "runs") == 2
+        assert set(conn.execute(f"SELECT token,discovery_round FROM {tokens}")) == {
+            ("identity-0", 0),
+            ("next-round", 0),
+        }
 
 
 def test_pressure_catalog_cursor_resets_without_losing_acquisition_cursor(fresh_database):  # noqa: F811

@@ -194,3 +194,60 @@ def test_explicit_older_capture_replaces_already_admitted_newer_observations(tmp
             "Earlier Example"
             in c.conn.execute("SELECT payload_json FROM observations").fetchone()[0]
         )
+
+
+@pytest.mark.parametrize("supersession", ["older_snapshot", "replaced_token"])
+def test_derive_preserves_superseded_parse_disposition(tmp_path, monkeypatch, supersession):
+    from swingset.schedule import parse as parse_module
+    from swingset.schedule.derive import derive_one
+    from swingset.schedule.watches import upsert_watch
+    from swingset.sources.base import WatchSpec
+    from swingset.state.work import WorkUnit, enqueue
+
+    body = (
+        b'<a href="/results.php?event=test"><div class="event-title">Fixture Open</div>'
+        b'<div class="event-date">Jan 1, 2020</div></a>'
+    )
+    with open_database(tmp_path) as db:
+        c = Corpus(db)
+        spec = WatchSpec("", "eepro", "index", "GET", "https://eepro.com/results/", "eepro.index")
+        upsert_watch(c.conn, spec, c.clock.now())
+        old = c.snapshot("retained-origin", body, spec=spec)
+        generation, _ = c.stage(old, body=body)
+        c.review(generation)
+        unit = WorkUnit("parse", "snapshot", old.snapshot_id)
+        if supersession == "older_snapshot":
+            newest = c.snapshot("selected-origin", body, spec=spec)
+            expected = [(newest.snapshot_id, newest.fetched_at)]
+        else:
+            c.clock.sleep(1)
+            replacement = c.clock.now().isoformat()
+            admit = parse_module.admit_generation
+
+            def admit_after_requeue(*args, **kwargs):
+                enqueue(c.conn, (unit,), enqueued_at=replacement)
+                return admit(*args, **kwargs)
+
+            monkeypatch.setattr(parse_module, "admit_generation", admit_after_requeue)
+            expected = [(old.snapshot_id, replacement)]
+
+        result = derive_one(db, c.archive, unit, None, c.clock, c.run)
+        assert result.reason == "admission_superseded"
+        assert [
+            tuple(row)
+            for row in c.conn.execute(
+                "SELECT unit_id, enqueued_at FROM pending_work WHERE stage = 'parse'"
+            )
+        ] == expected
+        assert tuple(
+            c.conn.execute(
+                "SELECT outcome, reason_code FROM work_attempts WHERE unit_id = %s",
+                (old.snapshot_id,),
+            ).fetchone()
+        ) == ("superseded", "admission_superseded")
+        assert (
+            c.conn.execute(
+                "SELECT reason FROM admission_decisions ORDER BY decision_id DESC LIMIT 1"
+            ).fetchone()[0]
+            == "desired_inputs_changed"
+        )

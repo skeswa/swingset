@@ -336,6 +336,11 @@ class _Graph:
                 "swingset.dev.testing"
             ):
                 continue
+            # Admitted rehearsal actor and policy checks select timeout handling
+            # only. They cannot shape a derivation; their imports stay outside the
+            # recipe even though the write boundary itself is captured.
+            if module == "swingset.state.rehearsal_write" and name.startswith("swingset.deploy."):
+                continue
             for candidate in (*_parents(name), name):
                 if candidate in self.modules:
                     found.add(candidate)

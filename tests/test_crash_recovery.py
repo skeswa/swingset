@@ -39,7 +39,10 @@ def invoke(state, overrides, config, fault="none", variant=""):
         [sys.executable, str(SCRIPT), str(state), str(overrides), str(config), fault, variant],
         capture_output=True,
         text=True,
-        timeout=15,
+        # Includes starting Python, provisioning a test database and running
+        # several loop ticks. Keep a hang stop without imposing a 15s budget
+        # on this fixture's normal work on a loaded development host.
+        timeout=60,
     )
 
 

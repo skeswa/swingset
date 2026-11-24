@@ -171,7 +171,9 @@ def run(tick: Tick, *, disk_file: Path | None = None) -> None:
             heavy = rwlock.heavy_exclusive(
                 database.state_dir,
                 connection=database.connection,
-                timeout=min(rwlock.HEAVY_TIMEOUT_SECONDS, tick.remaining()),
+                timeout=0
+                if tick.elapsed_waived
+                else min(rwlock.HEAVY_TIMEOUT_SECONDS, tick.remaining()),
                 clock=clock,
             )
         except rwlock.LockBusy:

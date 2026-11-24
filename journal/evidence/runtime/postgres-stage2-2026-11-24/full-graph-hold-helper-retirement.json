@@ -1,0 +1,26 @@
+{
+  "operation": "Remove five exited historical hold helpers to fit the rehearsal status report",
+  "at": "2026-11-24T17:56:31.463637+00:00",
+  "independent_verdict": "ACCEPT_EXACT_FIVE_HISTORICAL_HOLD_HELPERS_RETIREMENT_TERMINAL_ONLY",
+  "command": [
+    "docker",
+    "rm",
+    "5b0271d438ffbcf1bc75a69fae2c35af89b1eff2ea1187c1393b38cf710436b4",
+    "64c231cc67e4d92fbaab70492d510b496d9605fb9a059a9ce1ad4a55abc35e97",
+    "340af891ec2693bb16e74a14bbccde0d6bfa2b44a3a32fdd8dbfd11bea57629a",
+    "0d6b2a44e7c97a38f9a084b592795f37aecfddf8d3c2e06845f2e2e18fc36d39",
+    "4d94d8572794b8d4b9562d82ee74b7b24261f589ef191e12bdbf0a5bd5113f66"
+  ],
+  "exit": 0,
+  "before_bytes_free": 1344,
+  "removed_entry_bytes": 1772,
+  "required_bytes": 2957,
+  "status_cap": 262144,
+  "after_bytes_free": 3118,
+  "all_other_inventory_preserved": true,
+  "historical_receipts_preserved": true,
+  "review_sha256": "407ce9630b15b98ecc7d3ed6ee0a51f15bf536cd78876677e5a9c68a78a99c63",
+  "dispatch_result_sha256": "5f135348e1d51ff2390be54bf6014b2a21516bf96bf3a7018b3beaa1c7da0048",
+  "post_sha256": "024f2fb7af4c04ac825e149b5fb05a0f5a59e2ace5e43f7c90c1f61873d0f6bb",
+  "independent_terminal_sha256": "f8b2a64880a8eeecfad39897816201d8ec6fdbe455a67abaa797f4d6726cd9b1"
+}

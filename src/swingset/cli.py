@@ -9,10 +9,11 @@ import signal
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from swingset import __version__
 from swingset.clock import SystemClock
@@ -24,6 +25,18 @@ from swingset.state.db import Database, DatabaseLockedError, open_database
 
 if TYPE_CHECKING:
     from swingset.backup.pruning import PrunePolicy
+    from swingset.backup.transport import Transport
+    from swingset.state.postgres_copy import CopyAdmission
+    from swingset.state.rehearsal_write import Workload
+
+
+class RestoreScope(TypedDict, total=False):
+    workload: "Workload"
+    hub_factory: Callable[[engine.Connection], Hub]
+
+
+class SetRestoreScope(RestoreScope, total=False):
+    source_factory: "Callable[[engine.Connection], Transport]"
 
 
 #: Loop commands built so far and their default budgets in seconds.
@@ -526,11 +539,24 @@ def hub(connection: engine.Connection | None = None) -> Hub:
     if os.environ.get("SWINGSET_REHEARSAL_POLICY") or mode == "dryrun":
         from swingset.deploy.rehearsal import RehearsalHub
 
+        if connection is not None:
+            from swingset.state.rehearsal_write import Workload, active_workload
+
+            scope = active_workload(connection)
+            if isinstance(scope, Workload):
+                return RehearsalHub(
+                    token=token,
+                    untimed_downloads=True,
+                    download_network=scope.network,
+                    download_authorization=scope.authorization,
+                )
         return RehearsalHub(token=token)
     return HuggingFaceHub("skeswa/swingset", token=token)
 
 
-def _set_transport(directory: Path | None) -> Any:
+def _set_transport(
+    directory: Path | None, *, authorization_connection: engine.Connection | None = None
+) -> Any:
     """Where `restore --backup-set` reads: a directory, else the private archive."""
     from swingset.backup.transport import LocalDirectoryTransport
 
@@ -538,10 +564,12 @@ def _set_transport(directory: Path | None) -> Any:
         return LocalDirectoryTransport(directory)
     from swingset.backup.r2 import configured
 
+    if authorization_connection is not None:
+        return configured(None, read_only=True, authorization_connection=authorization_connection)
     return configured(None, read_only=True)
 
 
-def _segmented_backup(args: argparse.Namespace) -> int:
+def _segmented_backup(args: argparse.Namespace, *, workload: "Workload | None" = None) -> int:
     """`backup --segmented`: a set under the shared state lock while loops run.
 
     It opens as the loop `backup`, so it never runs beside another backup and
@@ -568,10 +596,13 @@ def _segmented_backup(args: argparse.Namespace) -> int:
     started = time.monotonic()
     while True:
         try:
-            database = open_for_loop(args.state, "backup", clock=clock)
+            if workload is None:
+                database = open_for_loop(args.state, "backup", clock=clock)
+            else:
+                database = open_for_loop(args.state, "backup", clock=clock, workload=workload)
             break
         except DatabaseLockedError:
-            if time.monotonic() - started >= args.lock_timeout:
+            if workload is not None or time.monotonic() - started >= args.lock_timeout:
                 raise
             time.sleep(min(5.0, max(args.lock_timeout, 0.1)))
     with database:
@@ -1086,6 +1117,7 @@ def _loop(args: argparse.Namespace, stopped: list[bool]) -> int:
     }[args.command]
     # Only release publishes, and only with --publish.
     dry_run = getattr(args, "dry_run", True)
+    workload = getattr(args, "rehearsal_workload", None)
     current: Tick
     transport = None
     if os.environ.get("SWINGSET_ENV") == "dryrun":
@@ -1102,9 +1134,12 @@ def _loop(args: argparse.Namespace, stopped: list[bool]) -> int:
         should_stop=lambda: stopped[0],
         timer=args.timer,
         transport=transport,
-        hub=None if dry_run else hub(),
+        hub=None if dry_run or workload is not None else hub(),
         dry_run=dry_run,
+        **({"workload": workload} if workload is not None else {}),
     ) as current:
+        if not dry_run and workload is not None:
+            current.hub = hub(current.database.connection)
 
         def requested(_signum: int, _frame: object) -> None:
             # A stop someone asked for is noted on disk, so a kill after the
@@ -1112,6 +1147,8 @@ def _loop(args: argparse.Namespace, stopped: list[bool]) -> int:
             # start timeout's is (`note_stop`).
             stopped[0] = True
             note_stop(current)
+            if current.elapsed_waived:
+                raise InterruptedError("operator stopped the rehearsal loop")
 
         previous = signal.signal(signal.SIGTERM, requested)
         try:
@@ -1305,6 +1342,7 @@ def _mutate(
         from swingset.schedule.derive import derive_one
         from swingset.state.control_scopes import for_unit
         from swingset.state.controls import matching_pauses
+        from swingset.state.derivation_query import read_snapshot
 
         attempts: Counter[str] = Counter()
         failures: Counter[str] = Counter()
@@ -1321,19 +1359,17 @@ def _mutate(
             return not pauses
 
         with queue.owning("cli", run_id, exclusive=True):
-            while (
-                not stopped[0]
-                and (
-                    unit := next_work(
+            while not stopped[0]:
+                with read_snapshot(database.connection):
+                    unit = next_work(
                         database.connection,
                         command,
                         now=clock.now(),
                         exclude=attempted,
                         allowed=allowed,
                     )
-                )
-                is not None
-            ):
+                if unit is None:
+                    break
                 attempted.add(unit)
                 derived = derive_one(database, archive, unit, bundle, clock, run_id)
                 if derived.reason == "lease_busy":
@@ -2013,7 +2049,9 @@ def withheld_report(conn: engine.Connection) -> dict[str, object]:
     }
 
 
-def _verify_derivations(args: argparse.Namespace) -> int:
+def _verify_derivations(
+    args: argparse.Namespace, *, copy_admission: "CopyAdmission | None" = None
+) -> int:
     """Verify this week's sample of current link and year units (plan section 10).
 
     Each unit's write runs and rolls back under the writer lock; nothing is
@@ -2036,6 +2074,7 @@ def _verify_derivations(args: argparse.Namespace) -> int:
             scopes=None if not args.scopes else tuple(args.scopes.split(",")),
             receipt_path=args.receipt or args.state / "verification" / "receipt.json",
             bumped_transforms=tuple(filter(None, args.bumped_transforms.split(","))),
+            copy_admission=copy_admission,
         )
         print(json.dumps(summary, indent=2, default=str))
         return 0 if summary.get("complete") and summary.get("clean") else 1
@@ -2077,7 +2116,7 @@ def _profile_input_acceptance(args: argparse.Namespace) -> int:
     return 0
 
 
-def _rekey(args: argparse.Namespace) -> int:
+def _rekey(args: argparse.Namespace, *, workload: "Workload | None" = None) -> int:
     from swingset.fetch.archive import canonical, digest, durable_write
     from swingset.state import rekey
     from swingset.state.inputs import accept, capture
@@ -2086,7 +2125,7 @@ def _rekey(args: argparse.Namespace) -> int:
     receipt = json.loads(args.receipt.read_text())
     clock = SystemClock()
     bundle = capture(args.config, args.overrides, args.state, versions())
-    with open_database(args.state, lock_timeout=args.lock_timeout) as database:
+    with open_database(args.state, lock_timeout=args.lock_timeout, workload=workload) as database:
         accept(database, bundle, clock)
         output = args.output or args.state / "rekey" / "receipt.json"
         durable_write(
@@ -2313,8 +2352,18 @@ def _operator_intent(args: argparse.Namespace) -> None:
             raise ValueError("operator destination has no stored environment identity")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None,
+    *,
+    copy_admission: "CopyAdmission | None" = None,
+    workload: "Workload | None" = None,
+) -> int:
     args = parser().parse_args(argv)
+    args.rehearsal_workload = workload
+    if copy_admission is not None and (
+        args.command != "verify-derivations" or args.checkpoint is None
+    ):
+        raise ValueError("Owned copy admission requires checkpoint verification")
     if args.command == "inspect-import":
         from swingset.state.postgres_import import inspect_loaded_target
 
@@ -2515,7 +2564,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     if args.command == "rekey":
         try:
-            return _rekey(args)
+            return _rekey(args, workload=workload)
         except (OSError, ValueError, RuntimeError, engine.Error, DatabaseLockedError) as exc:
             log("error", message=f"{type(exc).__name__}: {exc}")
             return 1
@@ -2530,7 +2579,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     if args.command == "verify-derivations":
         try:
-            return _verify_derivations(args)
+            return _verify_derivations(args, copy_admission=copy_admission)
         except (OSError, ValueError, RuntimeError) as exc:
             log("error", message=f"{type(exc).__name__}: {exc}")
             return 1
@@ -2560,7 +2609,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     if args.command == "backup" and args.segmented and args.remove_checkpoint is None:
         try:
-            return _segmented_backup(args)
+            return _segmented_backup(args, workload=workload)
         except (OSError, ValueError, RuntimeError, engine.Error) as exc:
             log("error", message=f"{type(exc).__name__}: {exc}")
             return 1
@@ -2632,7 +2681,13 @@ def main(argv: list[str] | None = None) -> int:
         except (OSError, ValueError, RuntimeError) as exc:
             log("error", message=str(exc))
             return 1
-    previous = signal.signal(signal.SIGTERM, lambda _signum, _frame: stopped.__setitem__(0, True))
+
+    def request_stop(_signum: int, _frame: object) -> None:
+        stopped[0] = True
+        if workload is not None and args.command in {"restore", "restore-resume"}:
+            raise InterruptedError("operator stopped the rehearsal restore")
+
+    previous = signal.signal(signal.SIGTERM, request_stop)
     try:
         if args.command in LOOP_BUDGETS:
             return _loop(args, stopped)
@@ -2641,12 +2696,25 @@ def main(argv: list[str] | None = None) -> int:
 
             if args.set_source is not None and not args.backup_set:
                 raise ValueError("--from goes with --backup-set")
-            remote = hub()
+            remote = hub() if workload is None else None
+            restore_scope: RestoreScope = (
+                {} if workload is None else {"workload": workload, "hub_factory": hub}
+            )
             if args.backup_set:
                 from swingset.backup.restore_set import restore_from_set
 
+                source = _set_transport(args.set_source) if workload is None else None
+                set_scope: SetRestoreScope = {}
+                if workload is not None:
+                    set_scope = {
+                        "workload": workload,
+                        "hub_factory": hub,
+                        "source_factory": lambda conn: _set_transport(
+                            args.set_source, authorization_connection=conn
+                        ),
+                    }
                 summary = restore_from_set(
-                    _set_transport(args.set_source),
+                    source,
                     None if args.backup_set == "latest" else args.backup_set,
                     args.state,
                     remote,
@@ -2654,6 +2722,7 @@ def main(argv: list[str] | None = None) -> int:
                     lock_timeout=args.lock_timeout,
                     environment=args.environment,
                     defer_activation=args.defer_activation,
+                    **set_scope,
                 )
                 print(json.dumps(summary, indent=2, default=str))
             elif args.archive_commit:
@@ -2677,6 +2746,7 @@ def main(argv: list[str] | None = None) -> int:
                         lock_timeout=args.lock_timeout,
                         environment=args.environment,
                         defer_activation=args.defer_activation,
+                        **restore_scope,
                     )
             else:
                 restore_from_checkpoint(
@@ -2687,6 +2757,7 @@ def main(argv: list[str] | None = None) -> int:
                     lock_timeout=args.lock_timeout,
                     environment=args.environment,
                     defer_activation=args.defer_activation,
+                    **restore_scope,
                 )
             return 0
         if args.command == "restore-resume":
@@ -2697,7 +2768,10 @@ def main(argv: list[str] | None = None) -> int:
                     "restore resume requires 0 < seconds <= 540 and 0 < max-units <= 100000"
                 )
             with open_database(
-                args.state, allow_restore_pending=True, lock_timeout=args.lock_timeout
+                args.state,
+                allow_restore_pending=True,
+                lock_timeout=args.lock_timeout,
+                workload=workload,
             ) as database:
                 remote = hub(database.connection)
                 verify_restored_public(args.state, remote, connection=database.connection)
@@ -2720,7 +2794,7 @@ def main(argv: list[str] | None = None) -> int:
             if getattr(args, "timer", False)
             else args.lock_timeout
         )
-        with open_database(args.state, lock_timeout=timeout) as database:
+        with open_database(args.state, lock_timeout=timeout, workload=workload) as database:
             previous_unfinished = {
                 str(row[0])
                 for row in database.connection.execute(

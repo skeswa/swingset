@@ -1,0 +1,38 @@
+{
+  "at": "2026-11-25T01:32:21.067658+00:00",
+  "hold_sha256": "db65e4bc9c1913ab588db8f90094f00545e127c2288b1d3e9520031de8ca56e3",
+  "previous_hold_sha256": "51b904fcc05b4cf4d5a18f48bdc12670af088e76138fba75069f015b1683c93b",
+  "review_at": "2026-11-25T02:31:01.095203+00:00",
+  "review_expiry_gap": {
+    "activation_finished_at": "2026-11-25T01:31:04.119522137Z",
+    "activation_started_at": "2026-11-25T01:31:03.956927037Z",
+    "continuous_validity_proven": true,
+    "old_review_at": "2026-11-25T01:51:19.972580+00:00"
+  },
+  "actor": "2c5b564acc0f9b6e4fc202b39a31ac225b57165588cf0a3d24e9067b7f7eb0b0",
+  "backend_pid": 224847,
+  "result_sha256": "1a32bef4628fa4d4a32e8dc46e3f4baf7e2da1c8f8e883e4c070690d83681d14",
+  "active_before_sha256": "d8a644f3483ab4b51fbbbcc7722d79a6c213bb87a383c4773d36ea2c6a20079e",
+  "active_after_sha256": "6cdb32b10e87da8ec7775be587a22ac90f61a93b504ec197c51c8b4153da9a93",
+  "verdict": "ACCEPT_ORDINARY_HOLD_TERMINAL_ACTIVE_SHARED141_AUDIT_MONITORING_ONLY",
+  "operation": "Ordinary hold renewal during the shared database audit",
+  "entry_point": "swingset.deploy.hold_review",
+  "exit_code": 0,
+  "independent_review_sha256": "cb642dfd6664c98821350f8ec532ae5fdf230c9624177e6d18aec4d717284b9c",
+  "checks": 45,
+  "status_cap": 262144,
+  "headroom_before": 1302,
+  "headroom_after": 595,
+  "next_renewal_reserve": 965,
+  "preserved": {
+    "boot_id": "0bc23f5d-11f2-4d23-b208-dcfae3ed59d6",
+    "guard_birth": "1051906309",
+    "guard_id": "30972f8fae3d576296330d4344fb212b35b01ef1fa0adc24a639590a9b962e54",
+    "protected_twelve_sha256": "aa2135131045c82de41dcb6a7958b67d8289e4bfc078ac62c13efd3424caa7dc",
+    "source_bytes": 38409934515,
+    "source_catalog_sha256": "25da70f6c922d51070ca455f2d78387f7ac41cafee61f4157c71fca721679501",
+    "source_sessions": 0
+  },
+  "same_read_only_audit_session": true,
+  "unsettled_observation_count": 3
+}

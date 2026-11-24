@@ -190,6 +190,17 @@ def transport(prior, monkeypatch, problem=None):
     return calls
 
 
+def test_default_review_of_overdue_hold_is_read_only(prior, monkeypatch, capsys):
+    calls = transport(prior, monkeypatch)
+    monkeypatch.setattr(review, "_now", lambda: NOW + dt.timedelta(days=30))
+    before = prior.current.read_bytes()
+    assert review.main(["--current", str(prior.current)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["complete"] and result["review_overdue"] and result["remote_writes"] == 0
+    assert result["hold_sha256"] == prior.oldsha and before == prior.current.read_bytes()
+    assert [call[0][0] for call in calls] == ["docker", "sha256sum", "stat"]
+
+
 def test_review_preserves_identity_and_exact_six_commands_with_only_new_times(prior, monkeypatch):
     calls = transport(prior, monkeypatch)
     result = review._run(prior.current, NOW)

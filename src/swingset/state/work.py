@@ -25,6 +25,12 @@ class WorkUnit:
 #: `enqueue` queues every source's mapping unit in its place.
 MAP_ALL = WorkUnit("project", "map", "all")
 
+# D-0097 assigns these snapshots to registry-crosscheck --blob.
+_MANUAL_CROSSCHECK = (
+    "w.source='crosscheck' AND w.kind='registry_dump' AND w.method='MANUAL' "
+    "AND w.parser='registry_crosscheck'"
+)
+
 
 def _invalidation_batches(units: Iterable[WorkUnit]) -> Iterator[tuple[WorkUnit, ...]]:
     batch: dict[WorkUnit, None] = {}
@@ -184,13 +190,22 @@ def iter_work(
     from . import derivations
 
     derived = stage in {"project", "link"} and derivations.available(conn)
+    # Imported queues can predate the invalidation rule. Leave their manual
+    # tokens and attempts intact for reviewed reconciliation.
+    parse_filter = (
+        " AND (unit_kind <> 'snapshot' OR unit_id NOT IN ("
+        "SELECT s.snapshot_id FROM snapshots AS s JOIN watches AS w USING (watch_id) "
+        f"WHERE {_MANUAL_CROSSCHECK}))"
+        if stage == "parse"
+        else ""
+    )
     units = (
         derivations.candidate_units(conn, stage, kind=unit_kind, current_hints=current_hints)
         if derived
         else (
             WorkUnit(str(row[0]), str(row[1]), str(row[2]))
             for row in conn.execute(
-                f"SELECT stage,unit_kind,unit_id FROM pending_work WHERE stage=%s ORDER BY {order}",
+                f"SELECT stage,unit_kind,unit_id FROM pending_work WHERE stage=%s{parse_filter} ORDER BY {order}",
                 (stage,),
             )
         )
@@ -313,18 +328,15 @@ def affected_work(conn: engine.Connection, input_name: str) -> Iterable[WorkUnit
     if input_name == "recipe/env":
         return ()
     if input_name == "recipe/runtime":
-        manual_crosscheck = (
-            "source='crosscheck' AND kind='registry_dump' AND method='MANUAL' "
-            "AND parser='registry_crosscheck'"
+        conn.execute(
+            f"UPDATE watches AS w SET extract_version=NULL WHERE NOT ({_MANUAL_CROSSCHECK})"
         )
-        conn.execute(f"UPDATE watches SET extract_version=NULL WHERE NOT ({manual_crosscheck})")
         return (
             *(
                 WorkUnit("parse", "snapshot", str(row[0]))
                 for row in conn.execute(
                     "SELECT s.snapshot_id FROM snapshots AS s JOIN watches AS w USING (watch_id) WHERE NOT "
-                    "(w.source = 'crosscheck' AND w.kind = 'registry_dump' AND w.method = 'MANUAL' AND w.parser "
-                    "= 'registry_crosscheck')"
+                    f"({_MANUAL_CROSSCHECK})"
                 )
             ),
             *derivation_hints(conn, None),

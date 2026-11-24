@@ -31,6 +31,7 @@ def test_manual_work_skips_paused_unit_progresses_other_and_resumes_once(
     import swingset.link
     import swingset.project
     import swingset.schedule.derive
+    from swingset.state import work
 
     state, config, overrides = (tmp_path / name for name in ("state", "config", "overrides"))
     shutil.copytree("config", config)
@@ -39,7 +40,17 @@ def test_manual_work_skips_paused_unit_progresses_other_and_resumes_once(
     monkeypatch.setattr(cli, "SystemClock", lambda: clock)
     calls = []
 
+    next_work = work.next_work
+
+    def select(conn, stage, **kwargs):
+        if "allowed" in kwargs:
+            assert conn.read_only_snapshot
+        return next_work(conn, stage, **kwargs)
+
+    monkeypatch.setattr(work, "next_work", select)
+
     def commit(database, unit, *, selection=None, run_id=None):
+        assert not database.connection.read_only_snapshot
         if unit.unit_id in {"held", "healthy"}:
             calls.append(unit.unit_id)
         if selection is not None:

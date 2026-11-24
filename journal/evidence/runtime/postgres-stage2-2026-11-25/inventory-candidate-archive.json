@@ -1,0 +1,25 @@
+{
+  "operation": "Assemble and validate the rehearsal OCI archive locally, then transfer it to private server scratch",
+  "at": "2026-11-25T01:15:46.024237+00:00",
+  "exit_code": 0,
+  "source": "source-sha256:f7af550f004fefcf51ec10320fd89e203a026e06ee3b63cb162ca1f00313e72e",
+  "archive": {
+    "sha256": "8d745fc2cd46566861547cd840c61c5fbdd61dbf9a0cd3ec9c8b79cb7ff879d0",
+    "bytes": 249149440,
+    "manifest": "sha256:4d89cfda1acb92703667814522410c4ffb656eafb86736c6c3e2ab31da8e2379",
+    "config": "sha256:c8e7ee14fc26c87280e0aca6229c1c5b606650464d25c3c143687a2cf6e30804"
+  },
+  "build_method": "One new application layer on the qualified 14-layer runtime parent",
+  "qualified_parent": "sha256:1209bf1e48e029513676c578cc9343a6500c3536465198ecb96fcb360237c9d7",
+  "dependency": "sha256:b70650ada9a4fe70720360023a53809dac115aa4a49f43aa28daaab4d67d402d",
+  "public_files_verified": 572,
+  "runtime_uid": 10001,
+  "inventory_version": 2,
+  "local_descriptor_proof": "761f0a40c466afeb01dd1969fac369a8044fcdfa2b46de5c0977ba7484a5ff35",
+  "local_runtime_proof": "e61b7f87d44d71e813f77cfac3c78c67ff9e23d019f0f9f408215e03bf982d62",
+  "transfer_elapsed_seconds": 10.764,
+  "remote_archive_mode": "0400",
+  "private_server_readback_sha256": "4b72256a2f0a00104b4ef96430e94f70699de656f50ae6b33d42af6e58f927f6",
+  "independent_transfer_review_sha256": "013a2ff3dbbebae8741cef72c82b9f36c5db7439907beaea1bf84d3b27e75bfd",
+  "server_image_load_in_this_operation": false
+}

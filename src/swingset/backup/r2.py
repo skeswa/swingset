@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,6 +13,7 @@ from typing import Any
 from swingset.state.engine import Connection
 from swingset.state.environment import EnvironmentRefused, ensure_external_allowed, identity
 
+from .progress import report
 from .transport import (
     MAX_FILE_BYTES,
     TransportError,
@@ -24,7 +26,13 @@ from .transport import (
 
 class R2Transport:
     def __init__(
-        self, bucket: str, client: Any, *, connection: Connection | None, read_only: bool = False
+        self,
+        bucket: str,
+        client: Any,
+        *,
+        connection: Connection | None,
+        read_only: bool = False,
+        authorization_connection: Connection | None = None,
     ) -> None:
         if not bucket or "/" in bucket:
             raise ValueError("invalid backup bucket")
@@ -33,6 +41,9 @@ class R2Transport:
         self.connection, self.read_only = connection, read_only
         if connection is None and not read_only:
             raise ValueError("a backup writer requires its live database connection")
+        if authorization_connection is not None and (connection is not None or not read_only):
+            raise ValueError("separate authorization is only for an unbound cold restore")
+        self._authorization_connection = authorization_connection
 
     @contextmanager
     def bound(self, connection: Connection) -> Iterator[None]:
@@ -52,6 +63,16 @@ class R2Transport:
     def _check(self, operation: str, *, write: bool = False) -> None:
         if write and self.read_only:
             raise TransportError("read-only backup credentials cannot publish")
+        if self._authorization_connection is not None:
+            from swingset.deploy.rehearsal import Policy
+
+            _require_cold_restore_operator(self._authorization_connection)
+            policy = Policy.load()
+            if (self.client.meta.endpoint_url.rstrip("/"), self.bucket) != (
+                policy.backup_endpoint,
+                policy.backup_bucket,
+            ):
+                raise EnvironmentRefused("cold restore provider target changed")
         if self.connection is not None:
             target = self.client
             if identity(self.connection).environment == "dryrun":
@@ -83,7 +104,7 @@ class R2Transport:
 
         return _sets_of([row["Key"] for row in self._listing()])
 
-    def _put(self, local: Path, relative: str) -> None:
+    def _put(self, local: Path, relative: str) -> int:
         from botocore.exceptions import ClientError
 
         relative = _relative(relative).as_posix()
@@ -127,12 +148,22 @@ class R2Transport:
         except Exception:
             raise TransportError("backup object upload failed") from None
 
+        return size
+
     def publish(self, local: Path, set_id: str, segments: Sequence[str]) -> None:
         self._check("backup publication", write=True)
-        for segment in sorted(set(segments)):
-            self._put(local, segment_path(segment))
-        for relative in set_files(local, set_id):
-            self._put(local, relative)
+
+        def upload(phase: str, paths: Sequence[str]) -> None:
+            accepted_bytes = 0
+            report(phase, objects_done=0, objects_total=len(paths), bytes_done=0)
+            for done, relative in enumerate(paths, 1):
+                accepted_bytes += self._put(local, relative)
+                report(
+                    phase, objects_done=done, objects_total=len(paths), bytes_done=accepted_bytes
+                )
+
+        upload("upload_segments", [segment_path(segment) for segment in sorted(set(segments))])
+        upload("upload_set_files", set_files(local, set_id))
 
     def fetch(self, relative: str, scratch: Path) -> Path:
         safe = _relative(relative)
@@ -169,21 +200,51 @@ class R2Transport:
         }
 
 
-def configured(connection: Connection | None, *, read_only: bool = False) -> R2Transport:
+def _require_cold_restore_operator(connection: Connection) -> None:
+    from swingset.deploy.security import load
+    from swingset.state.rehearsal_write import Workload, active_workload
+
+    scope = active_workload(connection)
+    if (
+        not isinstance(scope, Workload)
+        or scope.role != "operator"
+        or not re.fullmatch(r"swingset-stage2-app-[0-9a-f]{12}", load(scope.network)["deployment"])
+    ):
+        raise EnvironmentRefused("cold restore provider session lacks Stage 2 operator authority")
+    scope.require_actor()
+    connection.check_alive()
+
+
+def configured(
+    connection: Connection | None,
+    *,
+    read_only: bool = False,
+    authorization_connection: Connection | None = None,
+) -> R2Transport:
     import boto3
     from botocore.config import Config
+
+    from swingset.state.rehearsal_write import elapsed_waived
 
     endpoint = os.environ.get("SWINGSET_R2_ENDPOINT")
     bucket = os.environ.get("SWINGSET_R2_BUCKET")
     if not endpoint or not endpoint.startswith("https://") or not bucket:
         raise ValueError("SWINGSET_R2_ENDPOINT and SWINGSET_R2_BUCKET are required")
+    if authorization_connection is not None:
+        if not read_only or connection is not None:
+            raise ValueError("separate authorization is only for an unbound cold restore")
+        _require_cold_restore_operator(authorization_connection)
     if connection is not None:
         from swingset.deploy.rehearsal import BackupTarget
 
         ensure_external_allowed(
             connection, "backup transport configuration", BackupTarget(endpoint, bucket)
         )
-    elif os.environ.get("SWINGSET_REHEARSAL_POLICY") or os.environ.get("SWINGSET_ENV") == "dryrun":
+    elif (
+        authorization_connection is not None
+        or os.environ.get("SWINGSET_REHEARSAL_POLICY")
+        or os.environ.get("SWINGSET_ENV") == "dryrun"
+    ):
         from swingset.deploy.rehearsal import Policy
 
         policy = Policy.load()
@@ -195,6 +256,12 @@ def configured(connection: Connection | None, *, read_only: bool = False) -> R2T
     )
     if not access_key or not secret_key:
         raise ValueError("the backup job requires bucket-scoped S3 credentials")
+    timeouts = (
+        {"connect_timeout": None, "read_timeout": None}
+        if authorization_connection is not None
+        or (connection is not None and elapsed_waived(connection))
+        else {}
+    )
     client = boto3.client(
         "s3",
         endpoint_url=endpoint,
@@ -206,6 +273,13 @@ def configured(connection: Connection | None, *, read_only: bool = False) -> R2T
             retries={"max_attempts": 2},
             request_checksum_calculation="when_required",
             response_checksum_validation="when_required",
+            **timeouts,
         ),
     )
-    return R2Transport(bucket, client, connection=connection, read_only=read_only)
+    return R2Transport(
+        bucket,
+        client,
+        connection=connection,
+        read_only=read_only,
+        authorization_connection=authorization_connection,
+    )

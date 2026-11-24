@@ -1,0 +1,35 @@
+{
+  "actor": "7fe506e1893655d9d6807f7b52dcaf434b1c4e79bfdb1854c539a0fe021764e0",
+  "expected_units": 108390,
+  "guardian": "d6d862fcfbbfaa7fc398d0253392af0b5d95728ae5785b67fff05bf03827090d",
+  "hold_sha256": "df62214b3a70925a4509e0d2e66602e377292c27c34d23c862e170cddc347d22",
+  "image": "sha256:f3e70ab8fca1c9f3b249b2995a4283af7a7cfe361fc4cb1917e2ffee54114416",
+  "launch": {
+    "diagnostic_only": true,
+    "dispatch_result_sha256": "b467559940fac8b808f27ddb1091761540e338ff573db1cd340804b05dd84f97",
+    "elapsed_limits_waived": true,
+    "owner_go_sha256": "dbd97ffe03d927c0e69df5c5a2cd302c1aeec6c0e5700f2f07de85e3e04625fd",
+    "plan_sha256": "6bae19d52e6ec782424f8103bbe49842edce5daef4f70b6c9473f85f1cb8bc53",
+    "review_sha256": "b6841e4ce55bd8c5406ee34ee3fc7eabd1bcad54cfaef91b9a898f3c27d9ec1a",
+    "reviewer": "attendance_reviewer",
+    "supervisor_pid": 1818495
+  },
+  "pid": 1819096,
+  "pre_start_watch": {
+    "alarms": [
+      "worker_not_running"
+    ],
+    "at": "2026-11-25T04:13:14.641015+00:00",
+    "sha256": "92de4a00cd702b00fa6576f43bedc9ebd2bed2be19940e83c6ef7ec42a1ebecc"
+  },
+  "running_watch": {
+    "alarms": [],
+    "at": "2026-11-25T04:13:25.385378+00:00",
+    "positive_owned_progress": false,
+    "protected_14_match": true,
+    "sha256": "8e3467dfac4292505207f6ab571fa8f4ac4b8736098c9531b9cafa287470b596",
+    "terminal": false
+  },
+  "source_checkpoint": "00c831a474ecfa1de29ca0e8402366e33ed62cd5d409a0f294d9db9c4a0e2f37",
+  "started_at": "2026-11-25T04:13:14.775110366Z"
+}

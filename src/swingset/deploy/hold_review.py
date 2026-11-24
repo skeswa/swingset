@@ -63,7 +63,7 @@ class _TransportFailure(RuntimeError):
 
 def command(argv: list[str], *, remote: bool = True) -> str:
     actual = ["ssh", HOST, shlex.join(argv)] if remote else argv
-    result = subprocess.run(actual, capture_output=True, text=True, timeout=30, check=False)
+    result = subprocess.run(actual, capture_output=True, text=True, check=False)
     if result.returncode:
         raise _TransportFailure(result.returncode)
     require(len(result.stdout.encode()) <= 1024 * 1024)
@@ -1000,6 +1000,22 @@ def resume(current: Path, packet: Path, review: Path, review_sha256: str) -> dic
         return _finalize(current, packet, prior)
 
 
+def observe(current: Path) -> dict[str, Any]:
+    """Verify the installed Stage 2 hold without extending or replacing it."""
+    with _locked(current):
+        prior = _prior(current)
+        sha = prior["pointer"]["sha256"]
+        require(not _operation(current, sha).exists())
+        _live(prior, sha)
+        return {
+            "complete": True,
+            "hold_sha256": sha,
+            "hold": prior["hold"],
+            "review_overdue": _now() >= dt.datetime.fromisoformat(prior["hold"]["review_at"]),
+            "remote_writes": 0,
+        }
+
+
 def run(current: Path) -> dict[str, Any]:
     """Review one existing hold; never create a new hold or resume a scheduler."""
     with _locked(current):
@@ -1040,7 +1056,7 @@ def main(argv: list[str] | None = None) -> int:
             result = resume(args.current, args.resume, args.review, args.review_sha256)
         else:
             require(args.review is None and args.review_sha256 is None)
-            result = run(args.current)
+            result = observe(args.current)
     except Exception as error:
         failure: dict[str, Any] = {"complete": False, "error_type": type(error).__name__}
         context = vars(error)

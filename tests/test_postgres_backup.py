@@ -6,6 +6,7 @@ import os
 import stat
 import threading
 import uuid
+from collections import Counter
 
 import pytest
 from psycopg import sql
@@ -14,6 +15,7 @@ from test_history_catalog import seed_history
 from test_postgres_schema import fresh_database  # noqa: F401
 
 from swingset.state import postgres_backup as backup
+from swingset.state import postgres_import
 from swingset.state import postgres_schema as schema
 
 
@@ -245,9 +247,59 @@ def test_failed_data_flush_leaves_no_completed_export_and_can_retry(
     assert backup.verify(target)["complete"]
 
 
+def test_export_reads_rows_once_and_preserves_both_digests(fresh_database, tmp_path, monkeypatch):  # noqa: F811
+    _, _, conn = fresh_database
+    seed_history(conn)
+    large_text = "é" * postgres_import.LARGE
+    conn.execute(
+        "INSERT INTO ops.meta(key,value) VALUES('audit_changed_scopes',%s),('retained-note',%s)",
+        (large_text, large_text),
+    )
+    scans, text_reads = Counter(), Counter()
+    postgres_rows, postgres_text = backup._postgres_rows, postgres_import._postgres_text
+
+    def tracked_rows(conn, table, **kwargs):
+        scans[table] += 1
+        yield from postgres_rows(conn, table, **kwargs)
+
+    def tracked_text(conn, table, column, keys):
+        text_reads[(table, column, keys)] += 1
+        yield from postgres_text(conn, table, column, keys)
+
+    backup.prepare(conn)
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        with monkeypatch.context() as patch:
+            patch.setattr(backup, "_postgres_rows", tracked_rows)
+            patch.setattr(postgres_import, "_postgres_text", tracked_text)
+            receipt = backup.export(conn, tmp_path / "backup", files={}, runtime_identity="fixture")
+        assert scans == dict.fromkeys(receipt["tables"], 1)
+        assert text_reads[("meta", "value", ("audit_changed_scopes",))] == 1
+        assert text_reads[("meta", "value", ("retained-note",))] == 1
+        for table, entry in receipt["tables"].items():
+            assert backup._row_digest(
+                postgres_rows(conn, table, physical=True, predicate=backup.history.where(table))
+            ) == (entry["rows"], entry["sha256"])
+            assert backup._row_digest(backup._immutable_rows(conn, table)) == (
+                entry["rows"],
+                entry["immutable_sha256"],
+            )
+        assert receipt["tables"]["meta"]["sha256"] != receipt["tables"]["meta"]["immutable_sha256"]
+    target = tmp_path / "backup"
+    assert backup.audit(conn, target)["equal"]
+    conn.execute("UPDATE ops.meta SET value='[]' WHERE key='audit_changed_scopes'")
+    assert backup.audit(conn, target, after_rebuild=True)["equal"]
+
+
 def test_filtered_history_round_trip_and_rebuild_audit(fresh_database, tmp_path, monkeypatch):  # noqa: F811
     service, _, conn = fresh_database
     seed_history(conn)
+    updates = []
+
+    def track_progress(phase, **fields):
+        updates.append((phase, fields))
+
+    monkeypatch.setattr(backup, "report", track_progress)
     hold = tmp_path / "operator-hold"
     hold.write_text("fixture hold\n")
     seed = tmp_path / "seed.json"
@@ -299,6 +351,18 @@ def test_filtered_history_round_trip_and_rebuild_audit(fresh_database, tmp_path,
             )
             assert analyzed == [TransactionStatus.IDLE]
             assert result["audit"]["equal"]
+            registered_tables = schema.reference_manifest()["tables"]
+            total = len(registered_tables)
+            for phase in ("export_tables", "verify_tables", "restore_tables", "audit_tables"):
+                reports = [fields for label, fields in updates if label == phase]
+                assert reports[0]["tables_done"] == 0
+                assert {fields["table"] for fields in reports if "table" in fields} == set(
+                    registered_tables
+                )
+                assert reports[-1] == {"tables_done": total, "tables_total": total}
+            assert updates[-1] == ("restore_complete", {"tables_done": total, "files_done": 2})
+            assert "operator-hold" not in repr(updates)
+            assert "retained-fixture-image" not in repr(updates)
             assert result["database_id"] != receipt["source_environment"][1]
             assert (
                 restored.execute("SELECT count(*) FROM derive.derivation_payloads").fetchone()[0]
@@ -437,3 +501,54 @@ def test_restore_preserves_revoked_alternative_fingerprint_mapping(fresh_databas
     finally:
         with service.connect() as admin:
             admin.execute(sql.SQL("DROP DATABASE {} WITH(FORCE)").format(sql.Identifier(name)))
+
+
+def test_unclassified_state_files_stop_the_export_before_history_selection(
+    fresh_database,  # noqa: F811
+    tmp_path,
+    monkeypatch,
+):
+    """The December 3 server volume held operator scratch that no rule named."""
+    from swingset.state import history_catalog
+
+    _, _, conn = fresh_database
+    schema.migrate(conn)
+    scratch = [
+        "operations/h11-20260913/execution.doctor.json",
+        "operations/v2-g1-20260913/source/uv.lock",
+        "dcn-origin-event-days.json",
+        "dcn-origin-robots-cache.json",
+        "overnight-registry-result.json",
+        "overnight-registry-worker.py",
+        "runs/run_20261105T000000Z/summary.json",
+    ]
+    assert [backup._file_rule(name) for name in scratch] == [False] * len(scratch)
+    assert backup._file_rule("ALERTS.log") is True
+    assert backup._file_rule("objects/parse_body/ab/" + "ab" * 32) is None
+    backup.check_file_rules(scratch)
+    with pytest.raises(ValueError, match="credentials"):
+        backup.check_file_rules(["operations/h11-20260913/.env"])
+    unknown = ["notes/a.txt", "notes/b.txt", "surprise.json", *scratch]
+    with pytest.raises(
+        backup.UnclassifiedStateFile,
+        match="3 state files .* under notes, surprise.json; first: notes/a.txt",
+    ):
+        backup.check_file_rules(unknown)
+
+    def selected(*_args, **_kwargs):
+        raise AssertionError("history selection ran before the file rules were checked")
+
+    monkeypatch.setattr(history_catalog, "select_history", selected)
+    stray = tmp_path / "surprise.json"
+    stray.write_bytes(b"{}")
+    backup.prepare(conn)
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        with pytest.raises(backup.UnclassifiedStateFile, match="first: surprise.json"):
+            backup.export(
+                conn,
+                tmp_path / "history",
+                files={"surprise.json": stray},
+                runtime_identity="fixture",
+            )
+    assert not (tmp_path / "history").exists()

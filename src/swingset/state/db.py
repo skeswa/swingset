@@ -19,6 +19,7 @@ from .engine import Connection
 from .engine.locks import acquire_writer
 from .engine.settings import SETTINGS
 from .postgres_schema import SCHEMA_VERSION as SCHEMA_VERSION
+from .rehearsal_write import SessionScope, active_workload, elapsed_waived
 from .rwlock import Held, LockBusy, exclusive, shared
 
 BUSY_TIMEOUT_SECONDS = 70.0
@@ -68,6 +69,7 @@ class Database:
         self.connection.state_dir = state_dir
         self.connection.restore_pending = (state_dir / "RESTORE_PENDING").is_file()
         self._savepoint = 0
+        self._workload_session = contextlib.ExitStack()
 
     @property
     def lock_mode(self) -> str | None:
@@ -133,6 +135,10 @@ class Database:
         _counters.write_wait_seconds_total += waited
         _counters.write_wait_seconds_max = max(_counters.write_wait_seconds_max, waited)
         try:
+            if elapsed_waived(conn):
+                yield conn
+                self._commit()
+                return
             with bounded_write(conn):
                 yield conn
                 deadline = conn._write_deadline
@@ -163,7 +169,9 @@ class Database:
         conn.state_dir = self.state_dir
         conn.restore_pending = self.connection.restore_pending
         try:
-            with conn.read_snapshot():
+            workload = active_workload(self.connection)
+            scope = contextlib.nullcontext() if workload is None else workload.session(conn)
+            with scope, conn.read_snapshot():
                 yield conn
         finally:
             conn.close()
@@ -216,6 +224,7 @@ class Database:
                 self._locks.release()
         finally:
             self.connection.close()
+            self._workload_session.close()
             if self._locks is not None:
                 self._locks.names.clear()
 
@@ -244,6 +253,7 @@ def open_database(
     read_only: bool = False,
     allow_restore_pending: bool = False,
     allow_checkpoint_schema: bool = False,
+    workload: SessionScope | None = None,
 ) -> Database:
     if allow_checkpoint_schema and (not read_only or lock):
         raise ValueError("checkpoint compatibility requires read-only access without a write lock")
@@ -266,7 +276,13 @@ def open_database(
     )
     conn.state_dir = directory
     locks: Held | None = None
+    workload_session = contextlib.ExitStack()
     try:
+        if workload is not None:
+            workload_session.enter_context(workload.session(conn))
+            # Preserve ownership probes (0 seconds) while waiving elapsed waits.
+            if lock_timeout is not None and lock_timeout > 0:
+                lock_timeout = None
         if lock:
             try:
                 locks = (
@@ -289,11 +305,15 @@ def open_database(
             configured = engine.read_settings(directory)["environment"]
             if configured != database.environment:
                 raise RuntimeError("local settings conflict with database environment identity")
+        database._workload_session = workload_session.pop_all()
         return database
     except BaseException:
-        if locks is not None:
-            locks.release()
-        conn.close()
+        try:
+            if locks is not None:
+                locks.release()
+        finally:
+            conn.close()
+            workload_session.close()
         raise
 
 
@@ -303,9 +323,12 @@ def open_for_loop(
     *,
     clock: Clock | None = None,
     busy_timeout: float = BUSY_TIMEOUT_SECONDS,
+    workload: SessionScope | None = None,
 ) -> Database:
     # Opening never migrates. A separate migration job owns that operation.
-    return open_database(path, mode="shared", loop=loop, clock=clock, busy_timeout=busy_timeout)
+    return open_database(
+        path, mode="shared", loop=loop, clock=clock, busy_timeout=busy_timeout, workload=workload
+    )
 
 
 def _iso(moment: datetime) -> str:

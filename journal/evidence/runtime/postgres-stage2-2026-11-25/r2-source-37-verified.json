@@ -1,0 +1,28 @@
+{
+  "after_sha256": "caab52fe6d17b463f99b9d6def1d4e76a70802c646cfed1e275887dd72f40e04",
+  "approved_write_batches": {
+    "H93-first-write": "b5fe1552736c8864a1bf7883b733a9004c8534b1ddfb1850437cead5e14c8ff4",
+    "H93-write-03-14": "7773f720c2a48e9202ab85d36ad0210430198672b6b2f10205986340243f13ca",
+    "H93-write-15-26": "d1ebc5d4ba080f0e798bb327fd3a5a108d805cfed8c4ef179403b5e0a1e764c8",
+    "H93-write-27-37": "5f03ffc670a1d2bfb7a1bce61ec1363385ae5e179dd85f5fac389b86eed3b093"
+  },
+  "archive_manifest_present_at_checkpoint": false,
+  "archive_worker": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+  "continuous_validity": true,
+  "format": "stage2-frozen-source-attended-continuation-v1",
+  "helper_retirement_independent_sha256": "19d06de93abfa5411e0b00a0ee620ddd0f8ff03028c547d85c1a2a9cd3a93d92",
+  "independent_terminal_sha256": "05251e1dc5f801d31ed582b8a671404de6bbf24ddd7cb867a062cefbfd525702",
+  "native_backup_sets_created": 0,
+  "new_hold_sha256": "df62214b3a70925a4509e0d2e66602e377292c27c34d23c862e170cddc347d22",
+  "next_review_reserve": 965,
+  "objects_versions_and_proofs_sha256": "43bc0463d62148ef700764713331b5e3cc18c99cf8eaad1d4666b4468a187e24",
+  "previous_hold_sha256": "be01584042c111be25235340b354fed39c496dcfbf6c287fe360680c215abfda",
+  "publication": false,
+  "renewed_until": "2026-11-25T04:24:18.425341+00:00",
+  "retired_historical_helpers": 2,
+  "settled_headroom": 1255,
+  "source_bytes_verified": 4740011783,
+  "source_sha256": "eedeba33a18fa802ce246c487b11906408457a7ff9056088818fb8c16bcfb86f",
+  "total_source_objects": 45,
+  "verified_source_objects": 37
+}

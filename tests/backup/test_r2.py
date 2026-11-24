@@ -11,6 +11,42 @@ from swingset.state.db import open_database
 from swingset.state.environment import EnvironmentRefused, FixtureIO
 
 
+@pytest.mark.parametrize("admitted", [False, True])
+def test_configured_provider_waits_follow_only_the_admitted_session(monkeypatch, admitted):
+    import boto3
+    from botocore.config import Config
+
+    from swingset.backup import r2
+    from swingset.state import rehearsal_write
+
+    connection = object()
+    captured = {}
+
+    def check_allowed(actual, operation, target):
+        assert actual is connection
+        assert operation == "backup transport configuration"
+        assert target.bucket == "swingset-backups"
+
+    def client(*args, **kwargs):
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setenv("SWINGSET_R2_ENDPOINT", "https://backup.example")
+    monkeypatch.setenv("SWINGSET_R2_BUCKET", "swingset-backups")
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "fixture-access")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "fixture-secret")
+    monkeypatch.setattr(r2, "ensure_external_allowed", check_allowed)
+    monkeypatch.setattr(
+        rehearsal_write, "elapsed_waived", lambda actual: admitted and actual is connection
+    )
+    monkeypatch.setattr(boto3, "client", client)
+    r2.configured(connection)
+    config = captured["config"]
+    assert config.connect_timeout == (None if admitted else Config().connect_timeout)
+    assert config.read_timeout == (None if admitted else Config().read_timeout)
+    assert config.retries == {"max_attempts": 2}
+
+
 class Bucket(FixtureIO):
     def __init__(self):
         self.objects = {}
@@ -61,7 +97,11 @@ def files(tmp_path):
     return local
 
 
-def test_manifest_last_and_equal_objects_are_reused(files, tmp_path):
+def test_manifest_last_and_equal_objects_are_reused(files, tmp_path, monkeypatch):
+    from swingset.backup import r2
+
+    reports = []
+    monkeypatch.setattr(r2, "report", lambda phase, **counts: reports.append((phase, counts)))
     bucket = Bucket()
     with open_database(tmp_path / "state") as database:
         transport = R2Transport("swingset-backups", bucket, connection=database.connection)
@@ -72,6 +112,16 @@ def test_manifest_last_and_equal_objects_are_reused(files, tmp_path):
         writes = list(bucket.writes)
         transport.publish(files, "set_20260101T000000Z", ["a" * 64])
         assert bucket.writes == writes
+        assert reports[-1] == (
+            "upload_set_files",
+            {"objects_done": 3, "objects_total": 3, "bytes_done": 17},
+        )
+        assert (
+            reports.count(
+                ("upload_segments", {"objects_done": 1, "objects_total": 1, "bytes_done": 7})
+            )
+            == 2
+        )
         assert (
             transport.fetch("sets/set_20260101T000000Z/backup.json", tmp_path / "read").read_bytes()
             == b"manifest"

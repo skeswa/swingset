@@ -1,0 +1,44 @@
+{
+  "accepted": true,
+  "action_review_sha256": "63ea00beae0ce7951c2d345cec4f7089225617c350dec788b9e1ef6a36807660",
+  "actor": "18c1e0880b04454849143a2f781755f5bf2f8e7863b329b5ded76cc4b639cda5",
+  "authorization_absent": true,
+  "automatic_retry": false,
+  "cgroup_absent": true,
+  "credential_projection_calls": 0,
+  "dispatch_sha256": "f9981ddcf04de9d01ec37ded4337e7211e4cbb7c8cc184f78bfc57dc9d7d592e",
+  "hold_sha256": "5df1a50c0f9faa630fdb2ce6f208efd886ca89f29e5fdb247d7295097e2f3c24",
+  "independent": true,
+  "jobs_address_idle": true,
+  "native": {
+    "Dead": false,
+    "Error": "",
+    "ExitCode": 0,
+    "FinishedAt": "2026-11-25T02:27:30.941168975Z",
+    "OOMKilled": false,
+    "Paused": false,
+    "Pid": 0,
+    "Restarting": false,
+    "Running": false,
+    "StartedAt": "2026-11-25T02:23:34.992157764Z",
+    "Status": "exited"
+  },
+  "observation_sha256": "6ec658b92278a29662f5915ff1fd236931573635244865bca4e3df4f949bcda9",
+  "operator_address_idle": true,
+  "prior_capacity": {
+    "headroom_before_worker": 1966,
+    "removed": [
+      "bb801e3297bb468e9cf7f9d44cbba603411420d949b4b3942b1ea9c8784164ab",
+      "3365ec9ccddff425f7e158f5436d37a70a8b69acc25931a5523134de59b74f75",
+      "04bc4f0cfae0ecee4eed939933b7e918ea6c17fa7546c03c7e48785360fc3ddd"
+    ],
+    "review_sha256": "410ebabc431d98ef12e4e6677456de7bff630a853c556707fc2e8fc28e9b6b0b"
+  },
+  "provider_calls": 0,
+  "reason": "Worker lacked io.swingset.guarded=true. Guardian never admitted it.",
+  "remote_writes": 0,
+  "retained": true,
+  "reviewer": "attendance_reviewer",
+  "terminal_review_sha256": "37f4cbb763cea6bcaa60da0b3d58f045e161c997672cb8fb25ab459ef86ecc4a",
+  "verdict": "ACCEPT_R2_UNAUTHORIZED_IDLE_ACTOR_STOPPED_TERMINAL"
+}

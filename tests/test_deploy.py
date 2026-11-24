@@ -1,6 +1,10 @@
 """Rehearsal traffic stays bound to its stored database and owned destinations."""
 
+import io
 import json
+import subprocess
+import sys
+from types import SimpleNamespace
 from uuid import uuid4
 
 import httpx
@@ -56,6 +60,73 @@ def test_dryrun_requires_policy_bound_identity_and_real_adapter(policy):
         environment.ensure_external_allowed(connection, "publication", object())
     with pytest.raises(environment.EnvironmentRefused):
         environment.ensure_external_allowed(Connection("dev", identifier), "publication", hub)
+
+
+def test_untimed_download_uses_only_a_private_child_after_database_authorization(
+    policy, monkeypatch, tmp_path
+):
+    identifier, document, _ = policy
+    hub = RehearsalHub(token="private-fixture", untimed_downloads=True)
+    commit = "a" * 40
+    with pytest.raises(environment.EnvironmentRefused, match="authorized database"):
+        hub.download("part.parquet", commit)
+    environment.ensure_external_allowed(
+        Connection("dryrun", identifier), "restore baseline download", hub
+    )
+    cache = tmp_path / "cached"
+    cache.write_bytes(b"fixture")
+
+    def run(argv, **kwargs):
+        assert argv[-1] == "swingset.deploy.hf_download" and "private-fixture" not in argv
+        assert "timeout" not in kwargs
+        request = json.loads(kwargs["input"])
+        assert request["dataset"] == document["dataset"] and request["commit"] == commit
+        assert request["token"] == "private-fixture" and request["database"] == identifier
+        return subprocess.CompletedProcess(argv, 0, json.dumps(str(cache)).encode(), b"")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert hub.download("part.parquet", commit) == cache
+
+
+@pytest.mark.parametrize("revoke", [False, True])
+def test_download_child_uses_untimed_sdk_and_rechecks_guard(policy, monkeypatch, capsys, revoke):
+    from swingset.deploy import hf_download
+
+    identifier, document, _ = policy
+    request = {
+        "database": identifier,
+        "dataset": document["dataset"],
+        "branch": document["branch"],
+        "name": "data/part.parquet",
+        "commit": "a" * 40,
+        "token": "private-fixture",
+        "network": "/fixture/network.json",
+        "authorization": "/fixture/authorization",
+    }
+    monkeypatch.setattr(
+        sys, "stdin", SimpleNamespace(buffer=io.BytesIO(json.dumps(request).encode()))
+    )
+    monkeypatch.setattr(
+        hf_download, "load", lambda _: {"deployment": "swingset-stage2-app-abcdef123456"}
+    )
+    guards = iter([{"role": "operator", "pid": 1}, {"role": "operator", "pid": 2 if revoke else 1}])
+    monkeypatch.setattr(hf_download, "require_authorization", lambda *_: next(guards))
+    monkeypatch.setattr(hf_download.constants, "HF_HUB_DOWNLOAD_TIMEOUT", 10)
+    monkeypatch.setattr(hf_download.constants, "HF_HUB_ETAG_TIMEOUT", 10)
+    monkeypatch.setattr(hf_download.file_download, "_ETAG_RETRY_TIMEOUT", 5)
+
+    def download(**kwargs):
+        assert hf_download.constants.HF_HUB_DOWNLOAD_TIMEOUT is None
+        assert hf_download.constants.HF_HUB_ETAG_TIMEOUT is None
+        assert hf_download.file_download._ETAG_RETRY_TIMEOUT is None
+        assert kwargs["filename"] == request["name"] and kwargs["revision"] == request["commit"]
+        return "/fixture/cache/part.parquet"
+
+    monkeypatch.setattr(hf_download, "hf_hub_download", download)
+    assert hf_download.main() == int(revoke)
+    captured = capsys.readouterr()
+    assert not captured.err and "private-fixture" not in captured.out
+    assert captured.out == ("" if revoke else '"/fixture/cache/part.parquet"\n')
 
 
 @pytest.mark.parametrize(
@@ -861,3 +932,32 @@ def test_namespace_inventory_failure_cannot_turn_an_inspection_error_into_remova
     with pytest.raises(subprocess.TimeoutExpired):
         security.main()
     assert proof.read_text() == "preserved while state is unknown"
+
+
+@pytest.mark.parametrize("stage2", [True, False])
+def test_delayed_guardian_publication_for_rehearsal(tmp_path, monkeypatch, stage2):
+    from swingset.deploy import runtime, security
+
+    deployment = "swingset-stage2-app-123456abcdef" if stage2 else "swingset-production"
+    now = 0
+    proof = {"role": "operator"}
+
+    def authorize(policy, directory):
+        if now < 240:
+            raise security.AuthorizationPending(deployment)
+        return proof
+
+    def sleep(seconds):
+        nonlocal now
+        now += 121
+
+    monkeypatch.setattr(security, "require_authorization", authorize)
+    monkeypatch.setattr(runtime.time, "monotonic", lambda: now)
+    monkeypatch.setattr(runtime.time, "sleep", sleep)
+    with pytest.raises(security.AuthorizationPending):
+        runtime.authorized(tmp_path, tmp_path, wait=False)
+    if stage2:
+        assert runtime.authorized(tmp_path, tmp_path, wait=True) == proof
+    else:
+        with pytest.raises(security.AuthorizationPending):
+            runtime.authorized(tmp_path, tmp_path, wait=True)

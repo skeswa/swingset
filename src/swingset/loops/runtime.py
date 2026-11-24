@@ -36,9 +36,11 @@ from swingset.state import engine, loop_state, queue, write_deadline
 from swingset.state.db import Database, open_for_loop, reset_write_counters
 from swingset.state.inputs import InputBundle
 from swingset.state.publication_fence import FULL, PUBLICATION_KINDS, kinds_sql
+from swingset.state.rehearsal_write import elapsed_waived
 
 if TYPE_CHECKING:
     from swingset.publish.service import Hub
+    from swingset.state.rehearsal_write import Workload
 
 LOOPS = ("acquire", "plan", "derive", "release", "maintain")
 #: Only derive accepts a new input bundle; plan and release wait for it.
@@ -98,10 +100,16 @@ class Tick:
     #: The written run record, once the tick has ended.
     record: dict[str, Any] | None = None
 
+    @property
+    def elapsed_waived(self) -> bool:
+        return elapsed_waived(self.database.connection)
+
     def stop(self) -> bool:
-        return self.should_stop() or self.clock.now() >= self.deadline
+        return self.should_stop() or (not self.elapsed_waived and self.clock.now() >= self.deadline)
 
     def remaining(self) -> float:
+        if self.elapsed_waived:
+            return float("inf")
         return max(0.0, (self.deadline - self.clock.now()).total_seconds())
 
     def progress(self, n: int = 1) -> None:
@@ -142,7 +150,11 @@ def note_stop(tick: Tick) -> None:
     the budget, or under a hold, writes the marker and counts nothing.
     """
     state_dir = tick.database.state_dir
-    if tick.clock.now() >= tick.deadline and not (state_dir / "operator-hold").exists():
+    if (
+        not tick.elapsed_waived
+        and tick.clock.now() >= tick.deadline
+        and not (state_dir / "operator-hold").exists()
+    ):
         return
     marker = queue.stop_marker(state_dir, tick.run_id)
     with suppress(OSError):
@@ -395,6 +407,7 @@ def tick(
     transport: httpx.BaseTransport | None = None,
     hub: Hub | None = None,
     dry_run: bool = True,
+    workload: Workload | None = None,
 ) -> Iterator[Tick]:
     """Run one tick of loop `name`; the body checks `tick.skipped` first.
 
@@ -404,7 +417,7 @@ def tick(
     """
     if name not in LOOPS:
         raise ValueError(f"unknown loop: {name}")
-    database = open_for_loop(state, name, clock=clock)
+    database = open_for_loop(state, name, clock=clock, workload=workload)
     try:
         started = clock.now()
         deadline = started + timedelta(seconds=budget)

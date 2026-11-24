@@ -1,0 +1,136 @@
+{
+  "at": "2026-11-25T04:07:49.918923+00:00",
+  "binding": {
+    "controller_sha256": "bc86e7dff5b61d847b9cef8d43684033f37a320f8ed37fbd374a2e78cdfd0bc1",
+    "plan_sha256": "a87685426cb92f4e50f48d3d5e6e8b378d00d6d74b687c59d4bbc7f5d5df9e44",
+    "remote_sha256": "2743ba2eced2ea72442b62515e3c7598dc5354462fd2a007a48f2192cea8d1cf",
+    "scope": "b89e image-only guardian transition, idle workloads only"
+  },
+  "hold_sha256": "df62214b3a70925a4509e0d2e66602e377292c27c34d23c862e170cddc347d22",
+  "independent_review": {
+    "reviewer": "attendance_reviewer",
+    "sha256": "1a7f0a8105c581581fb0a0dd11e83a63eec6bd26ec3fa3ec952b1222b807df19",
+    "verdict": "ACCEPT_RECONCILED_B89_REHEARSAL_GUARDIAN_TRANSITION_TERMINAL"
+  },
+  "network": {
+    "network_mode": "none",
+    "no_usable_routes": true,
+    "old_sandbox_retired": true,
+    "only_loopback": true
+  },
+  "new_guard": {
+    "id": "d6d862fcfbbfaa7fc398d0253392af0b5d95728ae5785b67fff05bf03827090d",
+    "kernel_caps": {
+      "CapBnd": "0000000000281000",
+      "CapEff": "0000000000281000",
+      "CapPrm": "0000000000281000",
+      "NoNewPrivs": "1",
+      "Seccomp": "2"
+    },
+    "network_inode": 4026533272,
+    "pid": 1726571,
+    "prior_network_inode": 4026533272,
+    "start_ticks": "1097581473",
+    "started_at": "2026-11-25T04:02:56.195751682Z"
+  },
+  "new_policy_sha256": "bee3b40664f13f6f4a4d529d44a72a6dc3a21260c4ada3993a862a271ded9a5c",
+  "old_guard": {
+    "exit_code": 143,
+    "finished_at": "2026-11-25T04:02:55.20520066Z",
+    "id": "30972f8fae3d576296330d4344fb212b35b01ef1fa0adc24a639590a9b962e54",
+    "old_policy_inode_retained": 19172833,
+    "pid": 0,
+    "status": "exited"
+  },
+  "old_policy_sha256": "9da665e8db6ceb86cebdb48a85a896c68ddd477f82e2462fa425d07571a98d98",
+  "original_dispatch": {
+    "artifacts": {
+      "execute-tmpfs-owner-go.json": "1c64d5e9dc9854fa1395ad41bccb4c8ee60a6ea839e51ad95de8cd398a2168e7",
+      "execute-tmpfs/intent.json": "6bd8043e45682ac515cd88b60c8462a5999c005fe272f9ffa1c256690595c8a5",
+      "execute-tmpfs/remote.stderr": "df9d18e6e805c438d0cf9d73f99c7b9f96c2dfa0599bdcc80bb45b9437dfe1c1",
+      "execute-tmpfs/remote.stdout": "84cdc5e23441831db940c3d7de51f77b65aa426a4298682ef118cb7b79afb93c",
+      "guardian-action-review-tmpfs.json": "a0c28e6c973c9fabeeee665e7fdad83510e4df814f27eac8afc9966334d6d8b6",
+      "namespace-links.json": "236f3b1d7cf9064824c9c698468bf19fea91785ffb11abdce7bda43704eaaedd",
+      "preflight-tmpfs/preflight.json": "435e739cff30f4d91df3ad7b1c6e65d74497c825d806b27a3367e4eca9a10da2",
+      "read-new-guardian.json": "b03c66b06b698989f61716ab50b00f5166b528f854cefaccd8dd806b3fea58ce"
+    },
+    "post_refused": true,
+    "reason": "ValueError: same typed capability/namespace posture and new birth",
+    "stages": [
+      {
+        "at": "2026-11-25T04:02:53.867356+00:00",
+        "phase": "create-new-guardian",
+        "result": "d6d862fcfbbfaa7fc398d0253392af0b5d95728ae5785b67fff05bf03827090d"
+      },
+      {
+        "at": "2026-11-25T04:02:54.069421+00:00",
+        "phase": "create-seal-helper",
+        "result": "6a80b881c8e92c4903f1373b115745ca6aaea821b557f46650ad21871a425b19"
+      },
+      {
+        "at": "2026-11-25T04:02:54.176948+00:00",
+        "phase": "create-switch-helper",
+        "result": "86f5b9cd9c80c0a58a223feadfacf0d3b0c3424c02b82e3144577fd8dda6c5a8"
+      },
+      {
+        "at": "2026-11-25T04:02:54.348743+00:00",
+        "phase": "seal-next-file",
+        "result": "seal-exact"
+      },
+      {
+        "at": "2026-11-25T04:02:55.139366+00:00",
+        "phase": "stop-old-guardian",
+        "result": "30972f8fae3d576296330d4344fb212b35b01ef1fa0adc24a639590a9b962e54"
+      },
+      {
+        "at": "2026-11-25T04:02:55.343682+00:00",
+        "phase": "exchange-policy",
+        "result": "switch-exact"
+      },
+      {
+        "at": "2026-11-25T04:02:56.139219+00:00",
+        "phase": "start-new-guardian",
+        "result": "d6d862fcfbbfaa7fc398d0253392af0b5d95728ae5785b67fff05bf03827090d"
+      }
+    ]
+  },
+  "readonly_reconciliation": {
+    "effects": 0,
+    "prior_failed_read_sha256": "eac79aa6bb10188e1667c1115302751e2b417cf11de32dbcc04016b6a8ce8c67",
+    "source_sha256": "89abe4e285dd0af457bd612e07cd2d3ef33a4aa4dcbb1ba4428ae90f9975fce6",
+    "stdout_sha256": "53e7e6877784fa8063cae6efc8fd5f5b71b38b14cd925f23fa831d7eff1161e9"
+  },
+  "reconciled_terminal_sha256": "c99eacfad1bb29a07c5114301a3bdc5f384d29d5cdc6d8c5340420639818dec9",
+  "rehearsal_policy_sha256": "90109a334a1854e2a7012a80d175a6cc12f4448c2a781b210042d1996f5a62a4",
+  "security_sha256": "abbfc554583f1ce8a2d9d9d2e5f33cb1ddfc0292348439d954ea95dd8d198fab",
+  "status": {
+    "bytes": 258809,
+    "complete_inventory": false,
+    "expected_roles": [
+      "acquire-plan",
+      "checker",
+      "derive",
+      "health",
+      "jobs",
+      "release-maintain"
+    ],
+    "headroom": 3335,
+    "native_resource_count": 13,
+    "policy_roles": [
+      "acquire-plan",
+      "checker",
+      "derive",
+      "health",
+      "jobs",
+      "operator",
+      "release-maintain",
+      "verifier"
+    ],
+    "policy_sha256": "0dca7f6d6b0c5eac737a991bc6496b0ca5247ef805ef42fec6608d5ab34cf7c2",
+    "resource_exit": 0,
+    "sha256": "718daf1fe5be139250ddb7f149f49675792c07e30a7111e119e9d81c2b9e2754",
+    "unchanged_running_peers": 12,
+    "utc": 1795579636.8755922
+  },
+  "terminal_status": "RECONCILED_POST"
+}

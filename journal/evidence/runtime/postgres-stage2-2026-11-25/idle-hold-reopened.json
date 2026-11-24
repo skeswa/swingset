@@ -1,0 +1,25 @@
+{
+  "operation": "Reopen the expired review with the verifier stopped",
+  "at": "2026-11-25T00:57:30.360941+00:00",
+  "reviewed_steps": 7,
+  "exit_code": 0,
+  "accepted_checks": 43,
+  "hold_sha256": "51b904fcc05b4cf4d5a18f48bdc12670af088e76138fba75069f015b1683c93b",
+  "prior_hold_sha256": "d73deaefa3596925fb8d39eee91a77c79441fe1df85ae55e3f64fc977d6ab862",
+  "review_at": "2026-11-25T01:51:19.972580+00:00",
+  "review_expiry_gap": {
+    "activation_finished_at": "2026-11-25T00:55:53.292877058Z",
+    "activation_started_at": "2026-11-25T00:55:53.119697082Z",
+    "continuous_validity_proven": false,
+    "expired_seconds": 1431.259387,
+    "old_review_at": "2026-11-25T00:32:02.033490+00:00"
+  },
+  "source_bytes": 38409934515,
+  "source_sessions": 0,
+  "headroom_bytes": 585,
+  "status_cap": 262144,
+  "verdict": "ACCEPT_EXPIRED_HOLD_REOPEN_TERMINAL_IDLE_ADMINISTRATIVE_ONLY",
+  "independent_review_sha256": "8f4b11b4f9ee1ade2dae25668cfad5d106013c9db006bbd95a42f67ff3dac785",
+  "result_sha256": "9856bebe148a7022fd7effd4a14ca068eb4ae5b7fbab5d18cc46577a12189cca",
+  "post_sha256": "ae42bf6de6d77820ff1ebff144429caa6dd4eb3bbae45c0efbc958ded90f33fa"
+}

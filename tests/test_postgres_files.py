@@ -131,3 +131,83 @@ def test_legacy_equivalence_code_witness_is_required_by_live_and_offline_closure
     (target / "history.json").write_bytes(canonical(manifest))
     with pytest.raises(MissingLegacyRecipes):
         backup.verify(target)
+
+
+def test_older_manifest_may_lack_partitions_but_a_pointer_manifest_may_not(
+    fresh_database,  # noqa: F811
+    tmp_path,
+):
+    """The December 3 server backup stopped on a partition only an older manifest named."""
+    _, _, conn = fresh_database
+    schema.migrate(conn)
+
+    def sidecar(label: str) -> tuple[str, bytes]:
+        body = canonical({"generations": [], "partition": label})
+        return hashlib.sha256(body).hexdigest(), body
+
+    kept, kept_body = sidecar("kept")
+    gone, _ = sidecar("left out of the source checkpoint")
+    kept_path = tmp_path / "kept-sidecar.json"
+    kept_path.write_bytes(kept_body)
+    manifest_body = canonical({"built": [["events/1", kept], ["events/2", gone]]})
+    manifest = hashlib.sha256(manifest_body).hexdigest()
+    manifest_path = tmp_path / "release-manifest"
+    manifest_path.write_bytes(manifest_body)
+    conn.execute(
+        "INSERT INTO ops.objects(class,digest,raw_bytes,stored_bytes,stored_at) VALUES('release_manifest',%s,%s,%s,'2026-10-28T02:20:01Z')",
+        (manifest, len(manifest_body), len(manifest_body)),
+    )
+    kept_name = f"partitions/{kept[:2]}/{kept}/sidecar.json"
+    files = {
+        f"objects/release_manifest/{manifest[:2]}/{manifest}": manifest_path,
+        kept_name: kept_path,
+    }
+    candidate = tmp_path / "candidate"
+    candidate.mkdir()
+    (candidate / "manifest.json").write_bytes(
+        canonical({"release_policy": {"mode": "partitioned", "manifest_digest": manifest}})
+    )
+    (candidate / "BUILT").write_bytes(
+        canonical(
+            {
+                "manifest_hash": hashlib.sha256(
+                    (candidate / "manifest.json").read_bytes()
+                ).hexdigest()
+            }
+        )
+    )
+    (candidate / "PUBLISHED").write_bytes(b"{}")
+    pointer = {
+        **files,
+        "candidates/cand_fixture/BUILT": candidate / "BUILT",
+        "candidates/cand_fixture/_meta/manifest.json": candidate / "manifest.json",
+        "candidates/cand_fixture/PUBLISHED": candidate / "PUBLISHED",
+    }
+    backup.prepare(conn)
+    target = tmp_path / "history"
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        exported = backup.export(conn, target, files=files, runtime_identity="fixture")
+        assert exported["file_closure"]["partial_release_manifests"] == [manifest]
+        assert set(exported["files"]) == set(files)
+        closure = postgres_files.verify(conn, files, {})
+        assert closure["release_manifests"] == 1
+        assert closure["partial_release_manifests"] == [manifest]
+        assert closure["unretained_partition_artifacts"] == 1
+        assert closure["required_files"] == 2
+        # The baseline's manifest is what recovery reads, so it stays strict.
+        with pytest.raises(
+            ValueError, match=f"missing captured file: partitions/{gone[:2]}/{gone}"
+        ):
+            postgres_files.verify(conn, pointer, {"baseline_candidate": "cand_fixture"})
+        # A partition that is present is checked whichever manifest names it.
+        kept_path.write_bytes(b"{}")
+        with pytest.raises(ValueError, match="sidecar identity differs"):
+            postgres_files.verify(conn, files, {})
+        kept_path.write_bytes(kept_body)
+        # A listed file that vanished is still a failure, not an older partition.
+        kept_path.unlink()
+        with pytest.raises(ValueError, match="missing captured file: " + kept_name):
+            postgres_files.verify(conn, files, {})
+    # The separate restore-side check accepts the same backup.
+    assert backup.verify(target)["complete"]

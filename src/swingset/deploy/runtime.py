@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import stat
 import time
 from pathlib import Path
@@ -69,8 +70,11 @@ def authorized(policy: Path, directory: Path, *, wait: bool) -> dict[str, object
     while True:
         try:
             return security.require_authorization(policy, directory)
-        except (OSError, RuntimeError):
-            if time.monotonic() >= deadline:
+        except (OSError, RuntimeError) as error:
+            pending_rehearsal = isinstance(error, security.AuthorizationPending) and re.fullmatch(
+                r"swingset-stage2-app-[0-9a-f]{12}", error.deployment
+            )
+            if not wait or (not pending_rehearsal and time.monotonic() >= deadline):
                 raise
             time.sleep(1)
 
@@ -194,13 +198,28 @@ def main() -> None:
         return
     if args.command == "checker":
         from swingset.backup.check import serve
+        from swingset.state.postgres_copy import CopyAdmission
 
         if role != "checker":
             raise RuntimeError("only the checker receives scratch administration credentials")
+        policy = security.load(args.network_policy)
+        private_stage2 = re.fullmatch(r"swingset-stage2-app-[0-9a-f]{12}", policy["deployment"])
+        admission = None
+        if private_stage2:
+            actor = proof.get("container_id")
+            if not isinstance(actor, str):
+                raise RuntimeError("checker authorization is missing its actor identity")
+            admission = CopyAdmission(
+                actor,
+                "checker",
+                network=args.network_policy,
+                authorization=args.authorization,
+            )
         serve(
             Path("/run/swingset-checker/check.sock"),
             args.state / "checkpoints",
             os.environ["SWINGSET_SCRATCH_ADMIN_DSN"],
+            admission=admission,
         )
         return
 

@@ -1,0 +1,1 @@
+{"at":"2026-11-26T20:15:25.510040024Z","command":"inspect+readonly","exit":1,"outcome":["output_committed","admission_superseded"],"pending":10386,"review_sha256":"4d9304c59be77d35ad788c4204319ea237550b7c82245c7adba29bddc2738597","predicate_sha256":"ff886ca17e19b0e16bab695d14fb08eeb2ee0c84c549c8bfb64e3ae9d5079104"}

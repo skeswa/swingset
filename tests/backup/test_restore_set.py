@@ -228,3 +228,47 @@ def test_the_cli_writes_a_local_set_and_restores_it(
     assert cli.main([*argv, "--state", str(target), "--writer-stopped"]) == 0
     assert not (target / "RESTORE_PENDING").exists()
     assert (target / "baseline").is_symlink()
+
+
+def test_guarded_fresh_set_restore_binds_transport_to_exact_owner_session(
+    tmp_path, archived_set, monkeypatch
+):
+    from swingset.deploy import security
+    from swingset.dev.testing import provision_empty
+    from swingset.state.rehearsal_write import Workload, elapsed_waived
+
+    state, result, _ = _set(tmp_path, archived_set)
+    target = tmp_path / "guarded-recovery"
+    owner = provision_empty(target)
+    actor = "f" * 64
+    monkeypatch.setattr(
+        security, "require_authorization", lambda *_: {"container_id": actor, "role": "operator"}
+    )
+    scopes = []
+
+    def source_factory(connection):
+        assert elapsed_waived(connection)
+        assert connection.execute("SHOW transaction_timeout").fetchone()[0] == "0"
+        assert (
+            connection.execute("SELECT to_regclass('ops.environment_identity')").fetchone()[0]
+            is None
+        )
+        assert connection.state_dir == target
+        scopes.append(connection)
+        return local(state)
+
+    summary = restore_from_set(
+        None,
+        result["set_id"],
+        target,
+        None,
+        FakeClock(),
+        lock_timeout=1,
+        owner_dsn=owner,
+        environment="dryrun",
+        defer_activation=True,
+        workload=Workload(actor, "operator"),
+        source_factory=source_factory,
+    )
+    assert summary["activation_pending"] and (target / "RESTORE_PENDING").is_file()
+    assert len(scopes) == 1 and scopes[0].closed and not elapsed_waived(scopes[0])

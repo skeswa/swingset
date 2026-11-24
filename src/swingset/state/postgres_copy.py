@@ -16,9 +16,10 @@ import stat
 import subprocess
 import uuid
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import psycopg
 from psycopg import sql
@@ -26,6 +27,8 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from . import postgres_schema as schema
 from .engine import Connection, resolve_control_dsn, resolve_dsn, write_settings
+from .environment import identity
+from .rehearsal_write import _admitted_session, _session_timeouts
 
 EMPTY_CREATE_SECONDS = 10
 TEMPLATE_CLONE_SECONDS = 1200
@@ -188,10 +191,85 @@ def _admin_dsn(worker: str) -> str:
     return configured
 
 
+@dataclass(frozen=True)
+class CopyAdmission:
+    """Existing guardian identity and, for a graph, its exact reviewed base."""
+
+    container_id: str
+    role: Literal["verifier", "checker"]
+    source_database: str | None = None
+    source_database_id: str | None = None
+    source_oid: int | None = None
+    network: Path = Path("/run/swingset-config/network.json")
+    authorization: Path = Path("/run/swingset-authorization")
+
+    def endpoint(self) -> tuple[str, int]:
+        from ..deploy.security import load, require_authorization
+
+        proof = require_authorization(self.network, self.authorization)
+        if (proof["container_id"], proof["role"]) != (self.container_id, self.role):
+            raise ValueError("Scratch waiver belongs to another guarded actor")
+        if self.role not in {"verifier", "checker"}:
+            raise ValueError("Scratch waiver role differs")
+        member = load(self.network)["workers"][self.role]
+        return member["database"], member.get("database_port", 5432)
+
+    def source_scope(self, source: Connection) -> AbstractContextManager[None]:
+        if (
+            self.role != "verifier"
+            or (source.info.host, source.info.port) != self.endpoint()
+            or source.info.dbname != self.source_database
+            or not self.source_database_id
+            or type(self.source_oid) is not int
+            or self.source_oid <= 0
+            or source.execute("SHOW default_transaction_read_only").fetchone()[0] != "on"
+        ):
+            raise ValueError("Scratch waiver requires the reviewed read-only base")
+        stored = identity(source)
+        row = source.execute(
+            "SELECT oid::bigint FROM pg_catalog.pg_database WHERE datname=current_database()"
+        ).fetchone()
+        if (
+            (stored.environment, stored.database_id) != ("dev", self.source_database_id)
+            or row is None
+            or tuple(row) != (self.source_oid,)
+        ):
+            raise ValueError("Reviewed read-only base identity differs")
+        return _session_timeouts(source)
+
+
+@dataclass(frozen=True)
+class _OwnedWorkload:
+    admission: CopyAdmission
+    name: str
+    oid: int
+    token: str
+
+    def session(self, conn: Connection) -> AbstractContextManager[None]:
+        if (
+            self.admission.role != "verifier"
+            or (conn.info.host, conn.info.port) != self.admission.endpoint()
+            or conn.info.dbname != self.name
+            or not re.fullmatch("sst_copy_" + re.escape(self.token) + r"_[0-9]+", self.name)
+        ):
+            raise ValueError("Scratch worker does not use the admitted owned copy")
+        row = conn.execute(
+            "SELECT oid::bigint,shobj_description(oid,'pg_database') "
+            "FROM pg_catalog.pg_database WHERE datname=current_database()"
+        ).fetchone()
+        if (
+            row != (self.oid, "swingset-scratch:" + self.token)
+            or identity(conn).environment != "dev"
+        ):
+            raise ValueError("Scratch worker catalog ownership differs")
+        return _admitted_session(conn, self)
+
+
 class Copies:
     """One owner's full frozen copy and quiescent per-process template clones."""
 
-    def __init__(self, state: Path) -> None:
+    def __init__(self, state: Path, *, admission: CopyAdmission | None = None) -> None:
+        self.admission = admission
         self.worker_dsn = resolve_dsn(state)
         self.control_dsn = resolve_control_dsn(state)
         self.admin_dsn = _admin_dsn(self.worker_dsn)
@@ -204,10 +282,12 @@ class Copies:
         *,
         registry_root: Path | None = None,
         checker_lock_fd: int | None = None,
+        admission: CopyAdmission | None = None,
     ) -> Copies:
         """An owner-only scratch job needs no worker or controller credential."""
         instance = cls.__new__(cls)
         instance.admin_dsn = admin_dsn
+        instance.admission = admission
         instance._initialize_owner(registry_root=registry_root, checker_lock_fd=checker_lock_fd)
         return instance
 
@@ -221,6 +301,17 @@ class Copies:
             ).encode()
         ).hexdigest()
         self.identifier = uuid.uuid4().hex[:24]
+        if self.admission is not None:
+            actual = endpoint.get("host"), int(endpoint.get("port") or 5432)
+            if (
+                actual != self.admission.endpoint()
+                or endpoint.get("dbname") != "postgres"
+                or endpoint.get("hostaddr") not in {None, actual[0]}
+                or endpoint.get("service")
+            ):
+                raise ValueError(
+                    "Scratch administration endpoint differs from the guarded endpoint"
+                )
         if checker_lock_fd is not None and registry_root is None:
             raise ValueError("Checker ownership requires its durable registry root")
         configured_root = os.environ.get("SWINGSET_COPY_ROOT")
@@ -333,7 +424,18 @@ class Copies:
                 autocommit=True,
                 options="-c log_statement=none -c log_min_error_statement=panic -c log_parameter_max_length=0 -c log_parameter_max_length_on_error=0",
             ) as conn:
-                yield conn
+                if self.admission is None:
+                    yield conn
+                else:
+                    options = conninfo_to_dict(self.admin_dsn)
+                    if (conn.info.host, conn.info.port, conn.info.dbname) != (
+                        options["host"],
+                        int(options.get("port") or 5432),
+                        database or "postgres",
+                    ):
+                        raise ValueError("Connected scratch administration endpoint differs")
+                    with _session_timeouts(conn):
+                        yield conn
         except psycopg.Error as error:
             raise RuntimeError(
                 f"Scratch Postgres operation failed (SQLSTATE {error.sqlstate or 'unknown'})"
@@ -427,8 +529,9 @@ class Copies:
             # Copying an owned multi-GB template is physical I/O, outside an
             # application write transaction. Lock waits retain their short bound.
             seconds = EMPTY_CREATE_SECONDS if template == "template0" else TEMPLATE_CLONE_SECONDS
-            admin.execute(f"SET statement_timeout='{seconds}s'")
-            admin.execute("SET lock_timeout='10s'")
+            if self.admission is None:
+                admin.execute(f"SET statement_timeout='{seconds}s'")
+                admin.execute("SET lock_timeout='10s'")
             # WAL_LOG copies every block into WAL. Owned templates are full
             # checkpoints, so use file copying within the same finite bound.
             strategy = sql.SQL(" STRATEGY FILE_COPY" if template != "template0" else "")
@@ -464,6 +567,11 @@ class Copies:
 
     def freeze(self, source: Connection, state: Path) -> None:
         """Stream every physical source row from one pinned read-only snapshot."""
+        scope = nullcontext() if self.admission is None else self.admission.source_scope(source)
+        with scope:
+            self._freeze(source, state)
+
+    def _freeze(self, source: Connection, state: Path) -> None:
         name = self._create()
         phases = schema.migration_phases()
         with self._admin(name) as destination:
@@ -529,6 +637,24 @@ class Copies:
             # catalog ACLs commit, as import and restore already do.
             destination.execute("ANALYZE")
         self._settings(state, name)
+
+    def workload(self, state: Path) -> _OwnedWorkload | None:
+        if self.admission is None:
+            return None
+        from .engine import read_settings
+
+        name = str(conninfo_to_dict(read_settings(state)["dsn"])["dbname"])
+        if name not in self.record["databases"]:
+            raise ValueError("Scratch write scope requires an exact owned copy")
+        with self._admin() as admin:
+            row = admin.execute(
+                "SELECT oid::bigint,shobj_description(oid,'pg_database') "
+                "FROM pg_catalog.pg_database WHERE datname=%s",
+                (name,),
+            ).fetchone()
+        if row is None or row[1] != "swingset-scratch:" + self.identifier:
+            raise ValueError("Scratch write scope has no matching catalog ownership")
+        return _OwnedWorkload(self.admission, name, row[0], self.identifier)
 
     def clone(self, source: Path, state: Path) -> None:
         """Clone only this owner's quiescent frozen scratch database."""

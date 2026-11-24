@@ -94,6 +94,8 @@ class CommandFailed(RuntimeError):
 
 
 class _Capture:
+    elapsed_waived = False
+
     def __init__(self, directory: Path, review_path: Path) -> None:
         self.alarm_fired = False
         self.directory = directory
@@ -135,9 +137,13 @@ class _Capture:
             and self.review["kill_client_sha256"] == digest(self.kill_script)
             and (self.review["execution_authorized_by_root"] is True)
         )
-        assert dt.datetime.fromisoformat(self.review["expires_at"]) > dt.datetime.now(
-            dt.UTC
-        ) + dt.timedelta(seconds=600)
+        self.elapsed_waived = self.policy.get("stage2_elapsed_work_limits_waived", False)
+        assert type(self.elapsed_waived) is bool
+        assert self.review.get("stage2_elapsed_work_limits_waived", False) is self.elapsed_waived
+        margin = 0 if self.elapsed_waived else 600
+        assert dt.datetime.fromisoformat(self.review["expires_at"]) > (
+            dt.datetime.now(dt.UTC) + dt.timedelta(seconds=margin)
+        )
         self.output = self.directory / "capture"
         self.output.mkdir(mode=0o700)
         self.boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
@@ -150,6 +156,7 @@ class _Capture:
         self.result: dict[str, Any] = {
             "format": "swingset-failed-graph-metadata-capture-v2",
             "complete": False,
+            "stage2_elapsed_work_limits_waived": self.elapsed_waived,
             "read_only": True,
             "nonce": self.nonce,
             "at": dt.datetime.now(dt.UTC).isoformat(),
@@ -180,9 +187,12 @@ class _Capture:
         os.close(fd)
 
     def command(self, argv: list[str], timeout: float = 15) -> bytes:
-        remaining = (600 if self.cleaning else 540) - (time.monotonic() - self.started)
-        assert remaining > 0
-        v = subprocess.run(argv, capture_output=True, timeout=min(timeout, remaining), check=False)
+        transport_timeout = None if self.elapsed_waived else timeout
+        if transport_timeout is not None:
+            remaining = (600 if self.cleaning else 540) - (time.monotonic() - self.started)
+            assert remaining > 0
+            transport_timeout = min(transport_timeout, remaining)
+        v = subprocess.run(argv, capture_output=True, timeout=transport_timeout, check=False)
         assert len(v.stdout) <= 1048576 and len(v.stderr) <= 16384
         if v.returncode:
             raise CommandFailed(argv, v.returncode)
@@ -247,9 +257,8 @@ class _Capture:
             )
         self.result["last_guard_started_monotonic"] = scan_start
         assert (
-            time.monotonic() - self.started < (600 if self.cleaning else 540)
-            and Path("/proc/sys/kernel/random/boot_id").read_text().strip() == self.boot
-        )
+            self.elapsed_waived or time.monotonic() - self.started < (600 if self.cleaning else 540)
+        ) and Path("/proc/sys/kernel/random/boot_id").read_text().strip() == self.boot
         for pin in self.policy["protected12"]:
             v = self.inspect(pin["id"])
             assert not v.pop("paused")
@@ -279,9 +288,13 @@ class _Capture:
         remaining = (
             dt.datetime.fromisoformat(hold["review_at"]) - dt.datetime.now(dt.UTC)
         ).total_seconds()
-        assert remaining > (
-            self.policy["limits"]["initial_hold_remaining_seconds"] if initial else 0
-        )
+        if not self.elapsed_waived or initial:
+            margin = (
+                self.policy["limits"]["initial_hold_remaining_seconds"]
+                if initial and not self.elapsed_waived
+                else 0
+            )
+            assert remaining > margin
         status = json.loads(file_bytes(app / "authorization/containers.json", require_uid=0))
         assert (
             0 <= time.time() - status["utc"] < 90
@@ -396,13 +409,16 @@ class _Capture:
             sig,
             mapping["start_ticks"],
         ]
-        remaining = 600 - (time.monotonic() - self.started)
-        assert remaining > 0
+        timeout = 10.0
+        if not self.elapsed_waived:
+            remaining = 600 - (time.monotonic() - self.started)
+            assert remaining > 0
+            timeout = min(timeout, remaining)
         v = subprocess.run(
             argv,
             input=self.kill_script,
             capture_output=True,
-            timeout=min(10, remaining),
+            timeout=timeout,
             check=False,
         )
         assert len(v.stdout) <= 256 and len(v.stderr) <= 1024
@@ -428,7 +444,9 @@ class _Capture:
                 if self.incarnation_alive(record):
                     assert self.still_owned(record)
                     self.signal_namespace(record, sig)
-            until = min(self.started + 590, time.monotonic() + 5)
+            until = time.monotonic() + 5
+            if not self.elapsed_waived:
+                until = min(self.started + 590, until)
             while time.monotonic() < until and any(
                 self.incarnation_alive(v) for v in self.tracked.values()
             ):
@@ -445,7 +463,11 @@ class _Capture:
             )
             os.kill(self.process.pid, signal.SIGTERM)
             try:
-                self.process.wait(timeout=min(5, max(0.1, self.started + 595 - time.monotonic())))
+                self.process.wait(
+                    timeout=5
+                    if self.elapsed_waived
+                    else min(5, max(0.1, self.started + 595 - time.monotonic()))
+                )
             except subprocess.TimeoutExpired:
                 assert (
                     self.birth(self.process.pid) == record["start_ticks"]
@@ -456,7 +478,11 @@ class _Capture:
                     )
                 )
                 os.kill(self.process.pid, signal.SIGKILL)
-                self.process.wait(timeout=min(3, max(0.1, self.started + 598 - time.monotonic())))
+                self.process.wait(
+                    timeout=3
+                    if self.elapsed_waived
+                    else min(3, max(0.1, self.started + 598 - time.monotonic()))
+                )
         self.discover()
         assert not any(self.incarnation_alive(v) for v in self.tracked.values())
 
@@ -531,6 +557,12 @@ class _Capture:
                 "revision": self.policy["source_revision"],
             }
             self.result["image"] = image
+            limits = (
+                "-c statement_timeout=0 -c lock_timeout=0 -c idle_in_transaction_session_timeout=0"
+                " -c idle_session_timeout=0 -c transaction_timeout=0"
+                if self.elapsed_waived
+                else "-c statement_timeout=30000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=45000"
+            )
             argv = [
                 "docker",
                 "exec",
@@ -538,14 +570,16 @@ class _Capture:
                 "--user",
                 "postgres",
                 "--env",
-                "PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=30000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=45000",
+                "PGOPTIONS=-c default_transaction_read_only=on " + limits,
                 "--env",
                 "PGAPPNAME=" + self.nonce,
+                *(["--env", "PGCONNECT_TIMEOUT=0"] if self.elapsed_waived else []),
                 self.policy["private_pg"]["id"],
-                "timeout",
-                "--signal=TERM",
-                "--kill-after=5s",
-                "510s",
+                *(
+                    []
+                    if self.elapsed_waived
+                    else ["timeout", "--signal=TERM", "--kill-after=5s", "510s"]
+                ),
                 "psql",
                 "-X",
                 "-q",
@@ -673,7 +707,9 @@ class _Capture:
                             stderr += chunk
                 output.flush()
                 os.fsync(output.fileno())
-            self.result["psql_exit_code"] = self.process.wait(timeout=5)
+            self.result["psql_exit_code"] = self.process.wait(
+                timeout=None if self.elapsed_waived else 5
+            )
             with open(self.output / "psql-stderr.txt", "xb") as f:
                 f.write(stderr)
                 f.flush()
@@ -735,7 +771,9 @@ class _Capture:
                     "-c",
                     check,
                 ]
-                until = min(self.started + 595, time.monotonic() + 10)
+                until = time.monotonic() + 10
+                if not self.elapsed_waived:
+                    until = min(self.started + 595, until)
                 while True:
                     self.result["remaining_named_backends"] = int(self.command(base).strip())
                     if self.result["remaining_named_backends"] == 0:
@@ -771,7 +809,7 @@ class _Capture:
         self.result["complete"] = (
             self.result["complete"]
             and (not self.alarm_fired)
-            and (time.monotonic() - self.started < 600)
+            and (self.elapsed_waived or time.monotonic() - self.started < 600)
         )
         self.result.pop("last_guard_started_monotonic", None)
         self.result["seconds"] = round(time.monotonic() - self.started, 3)
@@ -787,6 +825,7 @@ def run(directory: Path, review: Path) -> dict[str, Any]:
     previous_umask = os.umask(0o077)
     previous_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGALRM, signal.SIGTERM)}
     previous_timer = signal.getitimer(signal.ITIMER_REAL)
+    alarm_owned = False
     try:
         capture = _Capture(directory, review)
 
@@ -797,20 +836,23 @@ def run(directory: Path, review: Path) -> dict[str, Any]:
         def interrupted(signum: int, frame: Any) -> None:
             raise InterruptedError("Operator signal")
 
-        signal.signal(signal.SIGALRM, alarm_expired)
         signal.signal(signal.SIGTERM, interrupted)
-        signal.setitimer(signal.ITIMER_REAL, 600)
+        if not capture.elapsed_waived:
+            alarm_owned = True
+            signal.signal(signal.SIGALRM, alarm_expired)
+            signal.setitimer(signal.ITIMER_REAL, 600)
         return capture.execute()
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        for sig, handler in previous_handlers.items():
-            signal.signal(sig, handler)
-        if previous_timer[0]:
-            signal.setitimer(
-                signal.ITIMER_REAL,
-                max(0.000001, previous_timer[0] - (time.monotonic() - started)),
-                previous_timer[1],
-            )
+        signal.signal(signal.SIGTERM, previous_handlers[signal.SIGTERM])
+        if alarm_owned:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous_handlers[signal.SIGALRM])
+            if previous_timer[0]:
+                signal.setitimer(
+                    signal.ITIMER_REAL,
+                    max(0.000001, previous_timer[0] - (time.monotonic() - started)),
+                    previous_timer[1],
+                )
         os.umask(previous_umask)
 
 

@@ -21,8 +21,12 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
+
+if TYPE_CHECKING:
+    from .postgres_copy import CopyAdmission
+    from .rehearsal_write import SessionScope
 
 from swingset.clock import FakeClock
 from swingset.fetch.archive import Archive, canonical, digest, durable_write
@@ -385,11 +389,16 @@ def _historical_versions(conn: engine.Connection, name: str) -> tuple[dict[str, 
 
 
 def _shard(
-    clone: str, archive_root: str, units: list[str], bundle: Any, now: str
+    clone: str,
+    archive_root: str,
+    units: list[str],
+    bundle: Any,
+    now: str,
+    workload: SessionScope | None = None,
 ) -> dict[str, Any]:
     results = []
     aborted = None
-    with open_database(Path(clone), lock=False) as database:
+    with open_database(Path(clone), lock=False, workload=workload) as database:
         for index, name in enumerate(units):
             lost = False
             try:
@@ -494,6 +503,7 @@ def run(
     scopes: Sequence[str] | None = None,
     receipt_path: Path | None = None,
     bumped_transforms: Sequence[str] = (),
+    copy_admission: CopyAdmission | None = None,
 ) -> dict[str, Any]:
     """Freeze one read-only snapshot, then write only on private process copies.
 
@@ -513,7 +523,7 @@ def run(
         tempfile.TemporaryDirectory(
             prefix="swingset-verify-", dir=os.environ.get("TMPDIR", "/tmp")
         ) as temporary,
-        Copies(checkpoint) as copies,
+        Copies(checkpoint, admission=copy_admission) as copies,
     ):
         root = Path(temporary)
         frozen = root / "frozen"
@@ -522,7 +532,7 @@ def run(
         ) as source:
             copies.freeze(source.connection, frozen)
             archive_root = source.state_dir
-        with open_database(frozen, lock=False) as database:
+        with open_database(frozen, lock=False, workload=copies.workload(frozen)) as database:
             expected = enumerate_units(database.connection, scopes)
             binding = None
             binding_unavailable = None
@@ -581,7 +591,16 @@ def run(
             clone = root / f"shard-{index}"
             copies.clone(frozen, clone)
             receipt["clone_methods"].append({"shard": index, "method": "postgres_template"})
-            jobs.append((str(clone), str(archive_root), expected[index::processes], bundle, now))
+            jobs.append(
+                (
+                    str(clone),
+                    str(archive_root),
+                    expected[index::processes],
+                    bundle,
+                    now,
+                    copies.workload(clone),
+                )
+            )
         if processes == 1:
             outputs = [(0, _shard(*jobs[0]))]
         else:
@@ -591,7 +610,9 @@ def run(
                     max_workers=processes, mp_context=multiprocessing.get_context("spawn")
                 ) as pool:
                     futures = [
-                        pool.submit(_shard, job[0], job[1], job[2], _transferable(job[3]), job[4])
+                        pool.submit(
+                            _shard, job[0], job[1], job[2], _transferable(job[3]), job[4], job[5]
+                        )
                         for job in jobs
                     ]
                     for index, future in enumerate(futures):

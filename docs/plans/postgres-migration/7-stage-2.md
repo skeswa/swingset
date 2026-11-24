@@ -4,36 +4,47 @@ Read [6. Stage 1](6-stage-1.md) first; next is [8. Stage 3](8-stage-3.md).
 
 ### Stage 2 time limits waived until further notice
 
-On November 19 the owner waived all Stage 2 workload and acceptance time
-limits until further notice. This supersedes the earlier one-run exception
-and applies to subsequent rehearsal and validation runs. Record wall time,
-write, commit and rollback durations, writes over 75 seconds and core runs
-over 300 seconds. Elapsed time alone may neither stop the work nor fail a gate.
-Apply this policy through the worker, database session, host supervisor and
-test runner. Check each new rehearsal operation for inherited time limits.
+The November 27 [resolution measurements](../../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#november-27-repeated-catalog-scans-before-resolution-work)
+found a median 806-second wait before a six-second resolution attempt.
+Use the existing read-only selection snapshot for one CLI work choice, then
+close it before admission. Preserve queue order, pause checks and the accepted
+graph. On Shared, compare the first five resumed resolutions with that baseline.
 
-Continue progress reports, stall alerts and attended reviews. An overdue
-review calls for attention. Verify ownership, disk and resource limits,
-source protection, rollback, cleanup and every expected result. Preserve
-earlier receipts and their original outcomes. Production keeps its deployed
-settings.
+The November 25 owner instruction extends the November 19 waiver through
+the whole Stage 2 operation. Run each admitted rehearsal job until it
+finishes, someone explicitly cancels it, or an actual failure occurs.
+This includes startup, database reads and writes, re-key, the selected
+drain, backups, private publication, recovery, and validation.
+
+The installed import hold prevents background schedulers from running.
+Its review date is a reminder. Verify the exact marker, owner, worker,
+database and one-use action before resuming. After a one-use start approval is consumed, its age cannot stop the worker.
+An overdue review, a sleeping operator laptop, a quiet progress sample or
+a long transaction cannot terminate a job. An explicit revocation, changed
+identity, failed integrity check or resource violation still stops it.
+Retire the marker only at the planned handoff to the selected drain.
+
+Use the already accepted graph and its original receipt. On a partial
+re-key, compare the current checkpoint, roster and inputs to that receipt.
+Resume with the existing mappings in place. Record elapsed time, stalled
+progress, rollback, memory, disk and result counts. This waiver applies
+only to the migration rehearsal. Historical run records below describe
+the limits in force at the time.
 
 The November 18 verifier returned all 108,390 units. Thirteen writes timed
 out and rolled back. Independent review accepted the failed measurement
 and scratch cleanup. The rehearsal image has passed its offline check.
-The next full graph still needs a fresh launch ([terminal receipt](../../../journal/evidence/runtime/postgres-stage2-2026-11-19/normal668f-terminal.json),
-[image qualification](../../../journal/evidence/runtime/postgres-stage2-2026-11-19/waived-verifier-image-qualified.json)).
-For the next run, validate and remove only the timing field before comparing
-the full set of semantic results. Keep the raw receipt. Gate 2 still needs
-a disposition for each mismatch and proof that every unit completed, the
-source was preserved and the temporary databases were cleaned up.
+The [November 24 full graph](../../../journal/evidence/runtime/postgres-stage2-2026-11-24/full-graph-terminal.json) returned all 108,390 units, including the 13 previous timeouts. It measured 12 write bodies above 75 seconds. All 916 mismatches remain outside clean re-key. The original checkpoint and protected services were preserved and the verifier retired its three owned databases.
+The comparison checked the raw receipt, decoded per-unit timing, and compared every semantic result with its [previous result](../../../journal/evidence/runtime/postgres-stage2-2026-11-19/normal668f-terminal.json). The run measured the checkpoint after input acceptance. A projected checkpoint binding is unavailable for the linker 9 to 10 transition. The [November 25 shared migration](../../../journal/evidence/runtime/postgres-stage2-2026-11-25/shared-migration-terminal.json) confirmed the same application checkpoint before and after both indexes were installed.
 
-On November 23 the owner deferred the full graph. The two-unit replay
-confirmed Easter Swing. A year-only replay confirmed the two changed coverage
-rows and the change to the inventory dependency's position in the sorted
-manifest. Both used the historical inputs and clock, verified rollback and
-removed their temporary copies. Shared migration and re-key still require an
-accepted full graph
+The [November 24 mismatch index](../../../journal/evidence/runtime/postgres-stage2-2026-11-24/full-graph-mismatches.csv) covers 912 explained differences and the four owner-deferred links. The inventory differed by one series name. The registry input query orders placements by last-seen time and snapshot ID. Occurrences in different months can tie on both, and the last occurrence processed supplies the name. An allowed order reproduced each observed output. Step 5 needs a reproducible inventory for the switch. The working change orders tied occurrences by reporting month and placement key. Its focused native regression covers both input orders. Qualify history transform version 2 and its consumers against the actual candidate. [D-0295](../../../journal/decisions/0295-order-tied-registry-occurrences-by-reporting-month.md). The [November 25 shared read-only audit](../../../journal/evidence/runtime/postgres-stage2-2026-11-25/shared-audit-terminal.json) matched the original import across 141 tables and 23,433,486 typed rows. The [shared migration](../../../journal/evidence/runtime/postgres-stage2-2026-11-25/shared-migration-terminal.json) advanced that database to native 41/source 37. Its application checkpoint and all 142 table identities were unchanged. The two subject indexes passed committed catalog readback. [Disposition](../../../journal/evidence/runtime/postgres-stage2-2026-11-24/full-graph-disposition.json).
+
+On November 24 the owner requested the full graph after deferring it on
+November 23. The two-unit replay confirmed Easter Swing. A year-only replay
+confirmed the two changed coverage rows and the change to the inventory
+dependency's position in the sorted manifest. Both used the historical inputs
+and clock, verified rollback and
+removed their temporary copies. These were targeted checks before the November 24 full graph
 ([Easter receipt](../../../journal/evidence/runtime/postgres-stage2-2026-11-23/two-unit-replay-easter-accepted.json),
 [year receipt](../../../journal/evidence/runtime/postgres-stage2-2026-11-23/year-singleton-terminal.json)).
 
@@ -875,7 +886,7 @@ postchecks, copied receipts and verified hashes. Scope source review and
 focused tests to this correction before selecting a new execution.
 
 On this bookmark, `swingset review-rehearsal-hold --current <pointer>`
-performs a fresh review. After an uncertain outcome, use the same command
+checks the installed marker and protected services without replacing the marker. It reports overdue reviews. For an earlier uncertain renewal, use the same command
 with `--status <packet>` to inspect it; status writes a local proof and
 performs only remote reads. A remaining-only continuation uses
 `--resume <packet> --review <verdict> --review-sha256 <hash>`. Its verdict
@@ -884,8 +895,7 @@ the bare command cannot open another operation for the same pointer.
 An unknown attempted step is consumed, including when its helper is not
 yet visible. Preserve the packet and inspect its eventual state.
 
-An expired closed review needs a separate, explicit reopen. Ordinary renewal
-still refuses it. `review-rehearsal-hold --current <pointer> --prepare-reopen`
+Before the November 25 waiver, an expired closed review needed a separate, explicit reopen. The historical recovery protocol follows. `review-rehearsal-hold --current <pointer> --prepare-reopen`
 checks the closed prior packet and protected services, then prepares only
 local proposal bytes. An independent review binds that exact packet, pointer,
 prior receipts, source and fixed new one-hour interval. Execute it with
@@ -1909,6 +1919,21 @@ flowchart LR
    checkpoint with changes since A, so the gate accepts a new release.
    - Run the scheduled backup job once (backup 1), and its check, foreign
      keys included. Record its size and time.
+     The [December 1 measurement](../../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#december-1-why-backup-1-spent-14-hours-selecting-history)
+     found 14 hours of history selection before the first table export.
+     Use that result to test reading short fields in batches, following each
+     newly selected key once, and computing both row checksums in one scan.
+     Compare the selected keys and checksums on the same input and keep the
+     independent restore check. Measure repeated immutable inputs across two
+     backups before adding a cache shared between runs.
+     The [December 7 scans](../../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#december-7-three-file-checks-that-backup-1-could-not-pass)
+     found three file problems that each stop this backup after hours of
+     work. Before the next run, check on the real volume everything that
+     needs no history selection. Every captured file needs a rule. Every
+     kept file must match its hash. Every input bundle a retained recipe
+     names must be present. The export checks file names first. It still
+     needs an option that runs the whole file check and lists every failure
+     without exporting.
    - Build release B from `swingset_dryrun` and publish it to the
      rehearsal dataset through the normal path: reservation, its own
      backup (backup 2), push ([4. Hosting](4-hosting.md#publishing-and-backups)).
@@ -1923,7 +1948,11 @@ flowchart LR
      make recovery pass when the backup lacks it. Before reconciliation,
      compare every restored history row and column against backup 2's
      frozen audit hashes, with only the destination environment identity
-     excluded by its explicit rule;
+     excluded by its explicit rule. Save that first audit before the first
+     `restore-resume`. The [restore command](../../../src/swingset/backup/activation.py)
+     removes its temporary history files when it finishes. For the final
+     comparison, keep a checked copy of those files or extract them again
+     from the same verified backup 2;
    - for an explicitly staged restore, retain `RESTORE_PENDING` after the
      exact initial audit. Register its fresh UUID in the private rehearsal
      policy before any public I/O. Resume through the maintained command,

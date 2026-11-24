@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-25T01:09:03.997756+00:00",
+  "operation": "Native checkout core, Ruff and mypy after formatting",
+  "command": [
+    "mise",
+    "run",
+    "check"
+  ],
+  "exit_code": 0,
+  "core_passed": 3810,
+  "core_reported_seconds": 262.05,
+  "command_real_seconds": 262.59,
+  "ruff_passed": true,
+  "mypy_files": 376,
+  "physical_cleanup": true,
+  "source_revision": "source-sha256:b44c1fdcb96f941508c2a6c1ce3de7d523480968279dafe478de32b8ca5f5b59",
+  "source_and_test_binding": "758475a477ba1547e9d4fd0be17083efc75c09e82e92238972d8d6ecee1d0c77",
+  "final_fixture_sha256": "8ee87c3f185bdcbe76becde5eed328aab662eb65c67f1e8f84a6e47042bbf6f7",
+  "summary_sha256": "22224d0c818262847e4a6b76e03e456d938e8633855dd81ea309148d18907b52",
+  "prior_attempts": [
+    {
+      "summary_sha256": "39bfc329aed83de7fc09902d964e1fd97ea719a0078c8c19dd517038838876c3",
+      "outcome": "Four subprocesses timed out; each passed in the separate 19.07-second native selection.",
+      "recheck_log_sha256": "38bdad7cd4544c13351621a7823d0ca9706cecd98225600539c894689da07d5d"
+    },
+    {
+      "summary_sha256": "7332e9ad8eb37045b1fc5afcdc7dfe2ad2a0f02419b8070bb8c344fe567bf37e",
+      "outcome": "All test partitions passed. Formatting changed the test file during the run, invalidating source qualification."
+    }
+  ]
+}

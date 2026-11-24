@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-25T01:19:17.071609+00:00",
+  "operation": "Load the provisional inventory-v2 rehearsal image into the server Docker cache",
+  "commands": [
+    "docker image load --input candidate-oci.tar",
+    "docker image inspect"
+  ],
+  "archive_sha256": "8d745fc2cd46566861547cd840c61c5fbdd61dbf9a0cd3ec9c8b79cb7ff879d0",
+  "load_exit_code": 0,
+  "initial_postcheck_exit_code": 1,
+  "initial_postcheck": "The plain inspect output included three additional null fields. No load was repeated.",
+  "reconciliation": "Compared exact Entrypoint, OnBuild and Volumes nulls and independently matched projected image configuration.",
+  "observed_daemon_id": "sha256:c8e7ee14fc26c87280e0aca6229c1c5b606650464d25c3c143687a2cf6e30804",
+  "manifest": "sha256:4d89cfda1acb92703667814522410c4ffb656eafb86736c6c3e2ab31da8e2379",
+  "layers": 15,
+  "containers_started": 0,
+  "other_images_containers_volumes_unchanged": true,
+  "review_sha256": "4398d06720e7d5c9df0cca69c61f8712e0c3197fc97e72c442501ad322f5cbe3",
+  "observation_sha256": "8fc85284389dd81878a290c04bac7e82355a6f9336054a4dea9c60da4a7a625a"
+}

@@ -152,6 +152,8 @@ def finish_attempt(
 
     A handled legacy parser may have deleted its item. Failure restores its
     original admission timestamp token without overwriting any newer work.
+    A superseded parse admission owns its token disposition, including
+    retirement when the snapshot is obsolete.
     Success after invalidation raises, so the caller rolls back stale output.
     """
     if not re.fullmatch(r"[a-z][a-z0-9_.:-]*", reason_code):
@@ -204,7 +206,13 @@ def finish_attempt(
                 "DELETE FROM pending_work WHERE stage = %s AND unit_kind = %s AND unit_id = %s",
                 _key(attempt.unit),
             )
-        else:
+        # Source admission may have retired the obsolete snapshot's token.
+        # A current or replaced token already stays pending without an insert.
+        elif (outcome, attempt.unit.stage, reason_code) != (
+            "superseded",
+            "parse",
+            "admission_superseded",
+        ):
             conn.execute(
                 (
                     "INSERT INTO pending_work (stage, unit_kind, unit_id, enqueued_at) VALUES (%s, %s, %s, %s) "

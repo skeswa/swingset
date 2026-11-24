@@ -1177,10 +1177,17 @@ def test_installed_byte_proof_and_oci_reference_have_separate_identities(
 
 
 @pytest.fixture
-def acceptance_originals():
+def acceptance_originals(monkeypatch):
     """Use the real already-loaded producer aliases, including its prelude journal."""
     from swingset.state import identity_journal, inputs, recipes, work
 
+    # Exercise the hooks against this checkout. The historical server
+    # diagnostic still requires the exact work.py in its qualified image.
+    monkeypatch.setitem(
+        diagnostic._ACCEPT_SOURCE,
+        "work",
+        "03f04e50781dd6998d2e5d7dac414f492bed20a5b4f43cf380d7dc5f68e579e2",
+    )
     assert inputs.captured_recipe_inputs is recipes.captured_recipe_inputs
     assert identity_journal.enqueue is work.enqueue and inputs.accept_inputs is work.accept_inputs
     return diagnostic._acceptance_bindings()[0]

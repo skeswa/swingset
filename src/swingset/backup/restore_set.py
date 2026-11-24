@@ -25,8 +25,13 @@ import os
 import shutil
 import tarfile
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+if TYPE_CHECKING:
+    from swingset.state.engine import Connection
+    from swingset.state.rehearsal_write import Workload
 
 from swingset.build.files import fsync_dir
 from swingset.clock import Clock
@@ -73,6 +78,7 @@ def install(
     integrity: str | None = "full",
     owner_dsn: str | None = None,
     environment: str = "dev",
+    workload: Workload | None = None,
 ) -> dict[str, Any]:
     """Verify one set completely, then place it into `target`.
 
@@ -111,6 +117,7 @@ def install(
                 target,
                 owner_dsn,
                 environment,
+                workload=workload,
             )
         except (
             OSError,
@@ -140,6 +147,8 @@ def _install(
     owner_dsn: str | None,
     environment: str,
     check_mode: Literal["verify", "drill"] | None = None,
+    unbounded_owner_reply: bool = False,
+    workload: Workload | None = None,
 ) -> dict[str, Any]:
     from .huggingface import safe_relative
 
@@ -244,19 +253,34 @@ def _install(
 
     checked = None
     if check_mode is not None:
+        from .progress import report
+
         manifest_sha256 = hashlib.sha256((history / "history.json").read_bytes()).hexdigest()
+        report("wait_for_checker")
         if check_mode == "drill":
             from .check import drill_check
 
-            checked = drill_check(history, stage, manifest_sha256=manifest_sha256)
+            if unbounded_owner_reply:
+                checked = drill_check(
+                    history, stage, manifest_sha256=manifest_sha256, unbounded_owner_reply=True
+                )
+            else:
+                checked = drill_check(history, stage, manifest_sha256=manifest_sha256)
         else:
             from .check import check
 
-            checked = check(history, manifest_sha256=manifest_sha256)
+            if unbounded_owner_reply:
+                checked = check(
+                    history, manifest_sha256=manifest_sha256, unbounded_owner_reply=True
+                )
+            else:
+                checked = check(history, manifest_sha256=manifest_sha256)
         if checked.get("complete") is not True:
             raise SetError("owner restore check did not complete")
     else:
-        with owner(database_target, owner_dsn) as connection:
+        with owner(
+            database_target, owner_dsn, **({"workload": workload} if workload is not None else {})
+        ) as connection:
             postgres_backup.restore(
                 history,
                 connection,
@@ -294,17 +318,37 @@ def _install(
 
 
 def verify_set(
-    source: Transport, set_id: str, *, maximum_schema_version: int | None = None
+    source: Transport,
+    set_id: str,
+    *,
+    maximum_schema_version: int | None = None,
+    unbounded_owner_reply: bool = False,
 ) -> dict[str, Any]:
     """Read back all published bytes and require a fresh owner-job restore check."""
-    return _check_set(source, set_id, maximum_schema_version=maximum_schema_version, mode="verify")
+    return _check_set(
+        source,
+        set_id,
+        maximum_schema_version=maximum_schema_version,
+        mode="verify",
+        unbounded_owner_reply=unbounded_owner_reply,
+    )
 
 
 def drill_set(
-    source: Transport, set_id: str, *, maximum_schema_version: int | None = None
+    source: Transport,
+    set_id: str,
+    *,
+    maximum_schema_version: int | None = None,
+    unbounded_owner_reply: bool = False,
 ) -> dict[str, Any]:
     """Restore and reproduce the historical release in the separate owner job."""
-    return _check_set(source, set_id, maximum_schema_version=maximum_schema_version, mode="drill")
+    return _check_set(
+        source,
+        set_id,
+        maximum_schema_version=maximum_schema_version,
+        mode="drill",
+        unbounded_owner_reply=unbounded_owner_reply,
+    )
 
 
 def _check_set(
@@ -313,6 +357,7 @@ def _check_set(
     *,
     maximum_schema_version: int | None,
     mode: Literal["verify", "drill"],
+    unbounded_owner_reply: bool = False,
 ) -> dict[str, Any]:
     import tempfile
 
@@ -344,6 +389,7 @@ def _check_set(
             None,
             "dev",
             check_mode=mode,
+            unbounded_owner_reply=unbounded_owner_reply,
         )
 
 
@@ -439,10 +485,10 @@ def _extract(segment: Path, expected: dict[str, tuple[str, str, int]], stage: Pa
 
 
 def restore_from_set(
-    source: Transport,
+    source: Transport | None,
     set_id: str | None,
     state_dir: Path,
-    hub: Hub,
+    hub: Hub | None,
     clock: Clock,
     *,
     lock_timeout: float,
@@ -450,6 +496,9 @@ def restore_from_set(
     owner_dsn: str | None = None,
     environment: str = "dev",
     defer_activation: bool = False,
+    workload: Workload | None = None,
+    source_factory: Callable[[Connection], Transport] | None = None,
+    hub_factory: Callable[[Connection], Hub] | None = None,
 ) -> dict[str, Any]:
     """Install a set under the writer lock, check the public hub, activate."""
     from swingset.build.files import durable_write
@@ -464,23 +513,33 @@ def restore_from_set(
         path.name != "database.json" and not is_lock_file(path.name) for path in state_dir.iterdir()
     ):
         raise CheckpointError("restore requires a fresh database and volume")
-    with owner(state_dir, owner_dsn) as connection:
-        locks = exclusive(state_dir, connection=connection, timeout=lock_timeout, clock=clock)
+    with owner(
+        state_dir, owner_dsn, **({"workload": workload} if workload is not None else {})
+    ) as connection:
+        timeout = None if workload is not None and lock_timeout > 0 else lock_timeout
+        locks = exclusive(state_dir, connection=connection, timeout=timeout, clock=clock)
         try:
             with control_lock(state_dir, connection=connection, timeout=lock_timeout):
-                durable_write(state_dir / "RESTORE_PENDING", b"verification pending\n")
                 from psycopg.conninfo import make_conninfo
 
+                transport = source_factory(connection) if source_factory is not None else source
+                if transport is None:
+                    raise ValueError("restore requires an explicit backup source")
+                durable_write(state_dir / "RESTORE_PENDING", b"verification pending\n")
                 summary = install(
-                    source,
+                    transport,
                     state_dir,
                     set_id=set_id,
                     maximum_schema_version=maximum_schema_version,
                     owner_dsn=make_conninfo(connection.info.dsn, password=connection.info.password),
                     environment=environment,
+                    workload=workload,
                 )
             if not defer_activation:
-                verify_restored_public(state_dir, hub, connection=connection)
+                remote = hub_factory(connection) if hub_factory is not None else hub
+                if remote is None:
+                    raise ValueError("restore activation requires an explicit hub")
+                verify_restored_public(state_dir, remote, connection=connection)
                 activate_restored_state(state_dir, connection=connection, locks=locks, clock=clock)
             else:
                 summary["activation_pending"] = True

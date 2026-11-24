@@ -60,11 +60,34 @@ def test_checkpoint_exports_history_and_restores_a_fresh_destination(tmp_path):
     assert (tmp_path / "restored/RESTORE_PENDING").is_file()
 
 
-def test_segmented_set_uses_the_same_history_bundle(tmp_path):
+def test_segmented_set_uses_the_same_history_bundle(tmp_path, capsys):
     state = tmp_path / "state"
     with open_database(state) as database:
         transport = LocalDirectoryTransport(state / "checkpoints", name=LOCAL_TRANSPORT)
         result = create_set(database, transport, now=datetime.now(UTC), versions={}, headroom=0)
+        events = [
+            json.loads(line)
+            for line in capsys.readouterr().err.splitlines()
+            if line.startswith('{"event":"backup_progress"')
+        ]
+        writer = [event for event in events if event["operation"] == "backup"]
+        checker = [event for event in events if event["operation"] == "backup_check"]
+        assert [writer[0]["status"], writer[-1]["status"]] == ["started", "completed"]
+        assert {event["phase"] for event in writer} >= {
+            "writer_lock",
+            "capture_files",
+            "pack_database",
+            "pack_segments",
+            "upload",
+            "remote_check",
+            "wait_for_checker",
+            "write_receipt",
+        }
+        assert {
+            event["connection_role"] for event in writer if event["status"] == "database_session"
+        } == {"writer", "reader"}
+        assert writer[-1]["set_id"] == result["set_id"]
+        assert writer[-1]["manifest_sha256"] == checker[-1]["manifest_sha256"]
         manifest = json.loads(
             (state / "checkpoints/sets" / result["set_id"] / "backup.json").read_text()
         )
@@ -85,3 +108,41 @@ def test_checkpoint_and_publication_backup_share_one_nonblocking_job_lock(tmp_pa
                 with pytest.raises(BackupBusy):
                     with backup_lock(other):
                         pass
+
+
+def test_export_failure_survives_snapshot_rollback_and_backup_unlock_errors(tmp_path, monkeypatch):
+    from swingset.backup import snapshot
+    from swingset.state import engine, postgres_backup
+
+    primary = RuntimeError("export failed")
+    rollback_error = RuntimeError("reader rollback failed")
+    unlock_error = RuntimeError("writer unlock failed")
+    rollback = engine.Connection.rollback
+    failed_reader = None
+    cleanup = []
+
+    def export(reader, *_args, **_kwargs):
+        nonlocal failed_reader
+        failed_reader = reader
+        raise primary
+
+    def rollback_reader(connection):
+        if connection is failed_reader:
+            raise rollback_error
+        return rollback(connection)
+
+    def unlock(_connection, _name):
+        raise unlock_error
+
+    with open_database(tmp_path / "state") as database:
+        monkeypatch.setattr(postgres_backup, "export", export)
+        monkeypatch.setattr(engine.Connection, "rollback", rollback_reader)
+        monkeypatch.setattr(snapshot, "release", unlock)
+        monkeypatch.setattr(
+            snapshot, "cleanup_failed", lambda step, error: cleanup.append((step, error))
+        )
+        with pytest.raises(RuntimeError) as caught:
+            with backup_lock(database.connection):
+                capture(database.state_dir, database.connection, tmp_path / "history")
+        assert caught.value is primary
+    assert cleanup == [("snapshot_rollback", rollback_error), ("backup_lock_release", unlock_error)]

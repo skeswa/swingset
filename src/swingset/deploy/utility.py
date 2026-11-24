@@ -5,8 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
+from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from swingset.state.postgres_copy import CopyAdmission
 
 from psycopg.conninfo import conninfo_to_dict
 
@@ -35,7 +41,13 @@ COMMANDS = {
 }
 
 
-def configure(role: str, directory: Path, member: dict[str, object]) -> None:
+def configure(
+    role: str,
+    directory: Path,
+    member: dict[str, object],
+    *,
+    verification_actor: str | None = None,
+) -> CopyAdmission | None:
     """Every database credential must name this utility's one allowed endpoint."""
     runtime.secrets(directory, role)
     names = ["SWINGSET_DATABASE_URL", "SWINGSET_CONTROL_DATABASE_URL"]
@@ -76,6 +88,22 @@ def configure(role: str, directory: Path, member: dict[str, object]) -> None:
                 ),
                 file=sys.stderr,
             )
+            if verification_actor is not None:
+                from swingset.state.postgres_copy import CopyAdmission
+
+                row = connection.execute(
+                    "SELECT oid::bigint FROM pg_catalog.pg_database WHERE datname=current_database()"
+                ).fetchone()
+                if row is None or type(row[0]) is not int or row[0] <= 0:
+                    raise RuntimeError("private verification base OID is unavailable")
+                return CopyAdmission(
+                    verification_actor,
+                    "verifier",
+                    connection.info.dbname,
+                    stored.database_id,
+                    row[0],
+                )
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -99,9 +127,50 @@ def main(argv: list[str] | None = None) -> int:
         raise RuntimeError("utility role or explicit rehearsal environment differs")
     runtime_artifact(os.environ.get("SWINGSET_RUNTIME_IMAGE", ""))
     policy = security.load(args.network_policy)
-    configure(args.role, args.secrets, policy["workers"][args.role])
     from swingset.cli import main as command
 
+    stage2 = re.fullmatch(r"swingset-stage2-app-[0-9a-f]{12}", policy.get("deployment", ""))
+    actor = proof.get("container_id")
+    if stage2 and not isinstance(actor, str):
+        raise RuntimeError("Stage 2 authorization is missing its actor identity")
+    if (
+        stage2
+        and isinstance(actor, str)
+        and args.role == "verifier"
+        and arguments[0] == "verify-derivations"
+    ):
+        admission = configure(
+            args.role,
+            args.secrets,
+            policy["workers"][args.role],
+            verification_actor=actor,
+        )
+        if admission is None:
+            raise RuntimeError("private verification base admission is unavailable")
+        return command(
+            arguments,
+            copy_admission=replace(
+                admission, network=args.network_policy, authorization=args.authorization
+            ),
+        )
+    configure(args.role, args.secrets, policy["workers"][args.role])
+    if (
+        stage2
+        and isinstance(actor, str)
+        and args.role == "operator"
+        and arguments[0] in {"backup", "rekey", "release", "restore", "restore-resume"}
+    ):
+        from ..state.rehearsal_write import Workload
+
+        return command(
+            arguments,
+            workload=Workload(
+                actor,
+                args.role,
+                network=args.network_policy,
+                authorization=args.authorization,
+            ),
+        )
     return command(arguments)
 
 

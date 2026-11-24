@@ -1,0 +1,36 @@
+{
+  "app_shared_source_preserved": true,
+  "database_mutations": 0,
+  "format": "stage2-post-archive-graph-admission-capacity-v1",
+  "hold_sha256": "df62214b3a70925a4509e0d2e66602e377292c27c34d23c862e170cddc347d22",
+  "production_deployment": false,
+  "required_combined_headroom": 4218,
+  "retired_containers": 8,
+  "retired_hold_numbers": [
+    90,
+    91,
+    92,
+    93
+  ],
+  "retirement_command": "docker rm exact eight retained historical hold helper IDs",
+  "retirement_effect_sha256": "2df1fb23ec0f73e718816716ac137d579c5ad80f21a9a1b0a6f9b2d656edb262",
+  "retirement_exit": 0,
+  "retirement_verdict_sha256": "4df9daf44635d72e7d92ec27ae90981da0ba80130b6f383a22d3c6b3f2076738",
+  "settled_guardian_headroom": 4418,
+  "worker": {
+    "authorization_retired": true,
+    "cgroup_retired": true,
+    "cid": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+    "exit": 0,
+    "finished": "2026-11-25T03:52:49.74197116Z",
+    "guardian_headroom": 1581,
+    "hold_sha256": "df62214b3a70925a4509e0d2e66602e377292c27c34d23c862e170cddc347d22",
+    "observed_at": "2026-11-25T03:53:50.949618+00:00",
+    "oom": false,
+    "pid": 0,
+    "resources": 13,
+    "retained": true,
+    "started": "2026-11-25T02:34:25.130131439Z"
+  },
+  "worker_independent_verdict_sha256": "0995e2ea15985a531f5d7e6ba515df7f06e7b096fb3cb9c9cc8c4f37bfc2ff78"
+}

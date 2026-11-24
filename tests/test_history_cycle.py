@@ -365,12 +365,14 @@ def test_blocked_capture_token_does_not_starve_older_complete_capture(
     assert len(requests) == 3
     assert fixture.conn.execute("SELECT COUNT(*) FROM work_attempts").fetchone()[0] == attempts
     assert next_work(fixture.conn, "parse", now=fixture.clock.now()) is None
-    # The obsolete token stays visible and latched. It neither starves the
-    # healthy derivation nor grants admission authority to rejected evidence.
-    # H16 independently checks the selected release closure.
-    assert fixture.conn.execute(
-        "SELECT 1 FROM pending_work WHERE stage = 'parse' AND unit_id = %s", (first_snapshot,)
-    ).fetchone()
+    # The obsolete token is retired after the active capture changes. The
+    # rejected generation and both attempts remain available for review.
+    assert (
+        fixture.conn.execute(
+            "SELECT 1 FROM pending_work WHERE stage = 'parse' AND unit_id = %s", (first_snapshot,)
+        ).fetchone()
+        is None
+    )
 
 
 def test_historical_candidates_compete_together_before_offline_phase(

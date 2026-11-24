@@ -1,0 +1,26 @@
+{
+  "activation_finished_at": "2026-11-25T04:16:19.335018357Z",
+  "actor": "7fe506e1893655d9d6807f7b52dcaf434b1c4e79bfdb1854c539a0fe021764e0",
+  "complete_graph": false,
+  "continuously_valid": true,
+  "format": "stage2-graph-hold-reconciliation-v1",
+  "graph_positive_owned_progress": true,
+  "headroom": 1497,
+  "hold": "18fc0bfafb9c041a2c216c01b73c56661c3b1ea1cae83bb230844a89daeda87d",
+  "installation_acknowledgement": "TimeoutExpired",
+  "native_start": "2026-11-25T04:13:14.775110366Z",
+  "observed_at": "2026-11-25T04:18:32.981263+00:00",
+  "previous_hold": "df62214b3a70925a4509e0d2e66602e377292c27c34d23c862e170cddc347d22",
+  "remaining_steps": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "resource_count": 14,
+  "review_at": "2026-11-25T05:14:34.063074+00:00",
+  "sample_sha256": "26aa89bc644556426c31c649918b98ff7aab5c35ebdfe710d3ef7ff3d270bf36",
+  "source_catalog_preserved": true,
+  "staging_helper_exit": 0,
+  "terminal_review_sha256": "479b47f4c371b5044b32da8f6fdc1058ba53bafa6d5f16b4b32ea3e030636260"
+}

@@ -1,0 +1,63 @@
+{
+  "backup_memory_fixture": {
+    "db_raw_bytes": 222863360,
+    "items": 50000,
+    "max_rss_bytes": 288571392,
+    "owner_checks": [
+      {
+        "audit_equal": true,
+        "complete": true
+      }
+    ],
+    "parts": 4
+  },
+  "collection_sha256": "38c0d7e0a6837c82d71e361391920025276d76dcdbc8391278e17183d55eaec3",
+  "corrective_environment": "same effective source and test bytes; isolated serial rerun with short basetemp; unchanged 75-second stock write deadline",
+  "corrective_reason": [
+    "four checker paths exceeded the Darwin UNIX socket limit",
+    "one synthetic seed transaction rolled back after 75 seconds during concurrent load"
+  ],
+  "errors": 0,
+  "failed": 0,
+  "fixture_overrides": {
+    "tests/test_crash_recovery.py": "442eeb3d55c9aee0df11f36285adb2581bf0f86f13aee8a22ac97e16b5a5b0fe",
+    "tests/test_write_deadline.py": "16bc0a40680479ef890c97f155326bcc361a35eb52875334e60988ca19f9da60"
+  },
+  "format": "stage2-b89-complete-native-test-membership-v1",
+  "full_graph_started_by_validation": false,
+  "passed": 5396,
+  "release_sha256": "aec668912f24a2a9a3defc2d26cfa692f9e0bafce7092671f1f61c0297caf900",
+  "revision": "source-sha256:b89eaed1a1eccf9ca3267a038ec2e1a96bc0c5335b069749bd80173a8d465869",
+  "runs": {
+    "complement": {
+      "case_sha256": "3428d4f2e73eeba0384b724a502dd3b044351d16ed9cbd243684910f32026dfb",
+      "exit": 1,
+      "failed": 5,
+      "passed": 5389,
+      "seconds": 1658.007,
+      "terminal_sha256": "f5f17c2ac71a69fa5606a869becf04f1e563726073c5703fee86429686ca75fe"
+    },
+    "corrective": {
+      "case_sha256": "5549ee84bbb6852e35ae86724e3ea4f10ee4af8ab36427e3659cd2b6aa3b584c",
+      "exit": 0,
+      "failed": 0,
+      "passed": 5,
+      "seconds": 425.395,
+      "terminal_sha256": "32f420c7154288eaaea78f056d808843b51bed9060c452701cc743ea256378c1"
+    },
+    "timing": {
+      "case_sha256": "64cf2e6668108921ad16fc6d1d5206bc0c72a04fc9cc631b5b35c68423e3e6c1",
+      "exit": 0,
+      "failed": 0,
+      "passed": 2,
+      "seconds": 1565.967,
+      "terminal_sha256": "3823d059f34599737630173eb373c3f9f2e8457b84afb81ba58764c44ca7695c"
+    }
+  },
+  "single_pytest_invocation": false,
+  "skipped": 0,
+  "suite_proof_sha256": "55f0a5d282676e50a143ad914f4bd88ab8762981c4b866dfec8c0cb2dfb7835a",
+  "tested_crash_boundaries": 89,
+  "unique_cases": 5396,
+  "utc": "2026-11-25T03:13:23.879849+00:00"
+}

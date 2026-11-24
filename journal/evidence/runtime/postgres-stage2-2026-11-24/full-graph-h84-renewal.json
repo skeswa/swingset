@@ -1,0 +1,45 @@
+{
+  "operation": "Renew the attended review for the running full graph",
+  "interval": "H84",
+  "observed_at": "2026-11-24T19:51:42.554248+00:00",
+  "next_review_at": "2026-11-24T20:49:49.859180+00:00",
+  "worker": "285613777b524d16e9f96d07e6915081f65b53a63fa80dc70a97f40c3ed67d8e",
+  "worker_started_at": "2026-11-24T18:06:34.248897993Z",
+  "owned_token": "6c55fe9afacb4d50af3609ef",
+  "owned_database_oids": {
+    "sst_copy_6c55fe9afacb4d50af3609ef_0": 12159287,
+    "sst_copy_6c55fe9afacb4d50af3609ef_1": 12609242,
+    "sst_copy_6c55fe9afacb4d50af3609ef_2": 12609243
+  },
+  "source_bytes": 38409934515,
+  "positive_owned_database_progress": true,
+  "protected14_match": true,
+  "continuity": {
+    "activation_finished_at": "2026-11-24T19:49:58.004012236Z",
+    "activation_started_at": "2026-11-24T19:49:57.818254202Z",
+    "continuous_validity_proven": true,
+    "old_review_at": "2026-11-24T20:06:19.922629+00:00"
+  },
+  "review_at_install": "2026-11-24T20:49:49.859180+00:00",
+  "headroom": 569,
+  "result_sha256": "125fb614f47997e91c3fd119deacecf5654456dbd306b568a764188085e92a6a",
+  "verdict": "ACCEPT_ORDINARY_HOLD_TERMINAL_ACTIVE_FULL_GRAPH_MONITORING_ONLY",
+  "independent_terminal_sha256": "5ba22f274b009713b0327f8da0d9751bbb6e9ee702b0446dde7434c2d53f4b5d",
+  "after_adoption_sample_sha256": "0dd098314194722f0b9550f90c1833ca2f87c1ddcbc6f156b89a9f5793736bd2",
+  "helpers": [
+    {
+      "id": "3fe65be6a3644f7ae1c9fb5fe8c501b5466b1eb85919b2410c08edb3da11c1b5",
+      "exit_code": 0,
+      "finished": "2026-11-24T19:49:55.81239578Z",
+      "transport_exit_code": 0,
+      "transport_error_type": null
+    },
+    {
+      "id": "255be6706ab5094afcce8be419a9767acf237dea1b6279a6c758967ab62c8d3e",
+      "exit_code": 0,
+      "finished": "2026-11-24T19:49:58.004012236Z",
+      "transport_exit_code": 0,
+      "transport_error_type": null
+    }
+  ]
+}

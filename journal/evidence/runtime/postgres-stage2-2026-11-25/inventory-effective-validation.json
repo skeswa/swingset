@@ -1,0 +1,35 @@
+{
+  "accepted_full": false,
+  "focused": {
+    "cases_sha256": "3fb502845e7a3c5eb92b1407dc63af19ca51961629ca1e7a0483a7fa6502d3c3",
+    "failed": 2,
+    "outstanding": [
+      "recipe import closure overlaps explicit exclusions",
+      "write deadline fixture arms 30ms during unrelated writes",
+      "crash helper subprocess exceeds 15s test watchdog"
+    ],
+    "passed": 123,
+    "release_sha256": "9d21b9bf04f9d649e7ded6684b42213d68dc7bb3f6ab40f1bf829dd4f8feabd3",
+    "restored_fixture_and_package_metadata_cases": 16,
+    "seconds": 104.81,
+    "setup_error": 1,
+    "source_revision": "source-sha256:6ff9ce9b0861e9545a950750984f5e5fa611035e46af8a92ee9b245e589acd65",
+    "terminal_sha256": "fea1379db00f9f63156fa6b1d6ad16d1feadf9a12cf49ba39b01a80e2366c99c"
+  },
+  "format": "stage2-effective-validation-progress-v1",
+  "full": {
+    "cases_sha256": "e6eec0ff12961c604c74628400963044b03a9ec1d05a47c92df30ed2b98d38e2",
+    "disk_floor_triggered": false,
+    "exit_code": 1,
+    "failed": 19,
+    "log_sha256": "82642acf78e3879365ef4154a5dca6e410a3d2bc5f06162b6e9723024ee09fdd",
+    "minimum_observed_bytes": 105852379136,
+    "passed": 5377,
+    "pytest_seconds": 1925.72,
+    "seconds": 1926.6238896250725,
+    "source_release_sha256": "a0c2056f9b6683836fcd9425d79babca4c1f705f7f63abdd4e8628bb8dce1b59",
+    "terminal_sha256": "3fa745fda3eaaf1ebd4b2f95f8031ff95f2719035261bf1083da25a340e88381"
+  },
+  "production_deployment": false,
+  "publication": false
+}

@@ -437,3 +437,51 @@ def test_explicit_durable_copy_registry_is_private_and_cannot_adopt_foreign_name
     (tmp_path / "owners-link").symlink_to(durable, target_is_directory=True)
     with pytest.raises(ValueError, match="symlinks"):
         Copies.for_admin(ensure_service().dsn())
+
+
+def test_guarded_checker_copies_waive_native_session_clocks_only_on_owned_work(
+    monkeypatch, tmp_path
+):
+    from psycopg.conninfo import conninfo_to_dict
+
+    from swingset.deploy import security
+    from swingset.state.postgres_copy import CopyAdmission
+    from swingset.state.rehearsal_write import _TIMEOUTS
+
+    actor = "a" * 64
+    service = ensure_service()
+    endpoint = conninfo_to_dict(service.dsn())
+    monkeypatch.setattr(
+        security, "require_authorization", lambda *_: {"container_id": actor, "role": "checker"}
+    )
+    monkeypatch.setattr(
+        security,
+        "load",
+        lambda _: {
+            "workers": {
+                "checker": {"database": endpoint["host"], "database_port": int(endpoint["port"])}
+            }
+        },
+    )
+    native_scope = CopyAdmission(actor, "checker")
+    with Copies.for_admin(
+        service.dsn(), registry_root=tmp_path / "owned", admission=native_scope
+    ) as copies:
+        with copies.empty() as owned:
+            name = owned.info.dbname
+            assert name == f"sst_copy_{copies.identifier}_0"
+            assert all(owned.execute(f"SHOW {guc}").fetchone() == ("0",) for guc in _TIMEOUTS)
+            owned.execute("CREATE TABLE scope_proof (id INT)")
+        with copies._admin() as admin:
+            assert (
+                admin.execute("SELECT 1 FROM pg_database WHERE datname=%s", (name,)).fetchone()
+                is None
+            )
+
+    with pytest.raises(ValueError, match="another guarded actor"):
+        Copies.for_admin(
+            service.dsn(),
+            registry_root=tmp_path / "foreign",
+            admission=CopyAdmission("b" * 64, "checker"),
+        )
+    assert not (tmp_path / "foreign").exists()

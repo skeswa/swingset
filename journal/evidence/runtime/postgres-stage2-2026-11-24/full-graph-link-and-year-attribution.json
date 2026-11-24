@@ -1,0 +1,268 @@
+{
+  "operation": "Reproduce twelve linker outputs and the 2026 year output from the immutable source",
+  "at": "2026-11-24T23:40:12.494487+00:00",
+  "independent_verdict": "ACCEPT_EXACT_TWELVE_LINKER_VERSION_AND_YEAR_CLOCK_OUTPUT_ATTRIBUTIONS_ONLY",
+  "independent_review_sha256": "30fb63bb98c624b53d34e52d686f577e3b7231cdf1275a84ddd7a8106ef67b1c",
+  "raw_graph_sha256": "3448bb3f6a5b9b322691b8e93d5d4bccd722ca344ec31c8dd6b5407194032f01",
+  "link_witness_sha256": "770b5eaf76dd20aedbda7f645f9cd2e5c7f5dd542d03e4a5871d254ceb06af60",
+  "year_witness_sha256": "a9f2c89f23c2ec3f9a49e25a50124812a60e921f1641a8df4571fdedb313bf38",
+  "link_units": {
+    "link/event/2020-01-budafest-open-wcs-championships": {
+      "expected": [
+        "c9c0ebf5a401b50c96beed20b81f983d183437d033b032a7f8ffb7419d7d6f91",
+        5370
+      ],
+      "predicted": [
+        "d0965b8d0730d21967449e7cf99e3b4ca14e70a03944219d1215d5f46d2fd4e6",
+        5370
+      ],
+      "found": [
+        "d0965b8d0730d21967449e7cf99e3b4ca14e70a03944219d1215d5f46d2fd4e6",
+        5370
+      ],
+      "changed": 1269,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2023-01-budafest-open-wcs-championships": {
+      "expected": [
+        "be0dc66d12326244a1424680d8e308a523ad2d68d6c11f62184e2647e072d320",
+        6178
+      ],
+      "predicted": [
+        "6959ee75992fda554721b69c2197da4bf83c02ca97f09eac2b01c7a1516b6767",
+        6178
+      ],
+      "found": [
+        "6959ee75992fda554721b69c2197da4bf83c02ca97f09eac2b01c7a1516b6767",
+        6178
+      ],
+      "changed": 1485,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2024-01-budafest-open-wcs-championships": {
+      "expected": [
+        "b2a7938587719dd70ff8b6d47c4d69cb6bb6d68e8e7eea300e36eba371e933ed",
+        6220
+      ],
+      "predicted": [
+        "ccbd642406e335c969649a60402aff24a4e3f943a78f6c9f9316b5404b7882b0",
+        6220
+      ],
+      "found": [
+        "ccbd642406e335c969649a60402aff24a4e3f943a78f6c9f9316b5404b7882b0",
+        6220
+      ],
+      "changed": 1495,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2024-08-swingtime-denver": {
+      "expected": [
+        "c2c73e326d2ebb63266acb18511f7ce81ef9480777fc18436babf617465b0510",
+        6596
+      ],
+      "predicted": [
+        "91225a1428483ad545d28f6e763a0380111fbba98c3ef99d22a146427acabf1c",
+        6596
+      ],
+      "found": [
+        "91225a1428483ad545d28f6e763a0380111fbba98c3ef99d22a146427acabf1c",
+        6596
+      ],
+      "changed": 1548,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2025-01-budafest-open-wcs-championships": {
+      "expected": [
+        "8d54a92ba638d443ac6ae5af524f2b308d2b218f2b4fb4dd3e9ee9750a3fb288",
+        5697
+      ],
+      "predicted": [
+        "d0fee236ff96cb8cec4fe4b0b3b897320767cb47ecbfb52b4005cb130131eb59",
+        5697
+      ],
+      "found": [
+        "d0fee236ff96cb8cec4fe4b0b3b897320767cb47ecbfb52b4005cb130131eb59",
+        5697
+      ],
+      "changed": 1373,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2025-04-easter-swing": {
+      "expected": [
+        "111e30a29740dd445e5fca3506a9550347f08ca69ed25456abf3f4d8086d18e0",
+        6164
+      ],
+      "predicted": [
+        "1383ace61430ecd94a3e0f3dbea7cc90b699b4d3fc6e9b20ca1702ac0ed58228",
+        6164
+      ],
+      "found": [
+        "1383ace61430ecd94a3e0f3dbea7cc90b699b4d3fc6e9b20ca1702ac0ed58228",
+        6164
+      ],
+      "changed": 1415,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2025-06-jack-jill-o-rama": {
+      "expected": [
+        "b9c4ff6f7618a7c9e428287ad927a69c87d9bb1687f8bfc9255b52792ab0e87d",
+        6951
+      ],
+      "predicted": [
+        "3a3cdc0d22cc70848e7cce7aff27e491a553b0c7279c1e661a44891fdaeb4dfb",
+        6951
+      ],
+      "found": [
+        "3a3cdc0d22cc70848e7cce7aff27e491a553b0c7279c1e661a44891fdaeb4dfb",
+        6951
+      ],
+      "changed": 1848,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2026-01-budafest-open-wcs-championships": {
+      "expected": [
+        "d9d8ff00c503164f4636be07ac2157fedf0cb487c931ec0e2f6f894f35e2cc1c",
+        6276
+      ],
+      "predicted": [
+        "ea5008ffbd6b123ba86ca43b5b3348d2321832fb4d3eb0036337e87d9424954d",
+        6276
+      ],
+      "found": [
+        "ea5008ffbd6b123ba86ca43b5b3348d2321832fb4d3eb0036337e87d9424954d",
+        6276
+      ],
+      "changed": 1511,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2026-01-swingvester": {
+      "expected": [
+        "c82fa8d9f73a5a077cac42c02fcfc4ae146e0501cdf884fefa6472c2af795ac9",
+        6512
+      ],
+      "predicted": [
+        "10c58870f06944aab1db3485af6da546ef4c18c513807d9c60ef58af11d710ae",
+        6512
+      ],
+      "found": [
+        "10c58870f06944aab1db3485af6da546ef4c18c513807d9c60ef58af11d710ae",
+        6512
+      ],
+      "changed": 1548,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2026-03-madjam-mid-atlantic-dance-jam": {
+      "expected": [
+        "f74d79ce7af00a7b680f89b59d6ed4fb1fe6df9e3968498c7c578ece2edc1289",
+        6236
+      ],
+      "predicted": [
+        "7b4e2eb7216c742f8c295fbf2204ed112eefce2e0272f225c6ff303902f51b81",
+        6236
+      ],
+      "found": [
+        "7b4e2eb7216c742f8c295fbf2204ed112eefce2e0272f225c6ff303902f51b81",
+        6236
+      ],
+      "changed": 1522,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2026-06-jack-jill-o-rama": {
+      "expected": [
+        "da7d45cd3fab8d728c3b34b79db1149a7af3f307f484e2f7fa0fd5fec6bcb0d1",
+        7123
+      ],
+      "predicted": [
+        "7bae9ded03297d590d45610e4fe39f1b9568fd84ecd5ba3b313ac30fb96a43eb",
+        7123
+      ],
+      "found": [
+        "7bae9ded03297d590d45610e4fe39f1b9568fd84ecd5ba3b313ac30fb96a43eb",
+        7123
+      ],
+      "changed": 1889,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    },
+    "link/event/2026-08-german-open-wcs": {
+      "expected": [
+        "445459202af7ca8abed8283e33e231607b68c152aa68b55383611183fb5b91a0",
+        6101
+      ],
+      "predicted": [
+        "d700acd753ff6563282457778451b2ff38bd640ae6b292fb9636afa70ed39e92",
+        6101
+      ],
+      "found": [
+        "d700acd753ff6563282457778451b2ff38bd640ae6b292fb9636afa70ed39e92",
+        6101
+      ],
+      "changed": 1454,
+      "dependency_unchanged": true,
+      "exact_output_substitution": true
+    }
+  },
+  "year": {
+    "changed_rows": [
+      {
+        "coverage_group": [
+          "wsdc_calendar",
+          "wayback"
+        ],
+        "listed_only_before_after": [
+          9,
+          8
+        ],
+        "row_sha256_expected_historical_current": [
+          "908dc39fd0d7900aebf34b56adbb23b467b7a4698b955c64cf01942e379bfb2f",
+          "8fee422e53a9dbc20f1844357305b0b21c9419223f1bc3cb72ca84b9ca4dbb23",
+          "c9c97f329f5e0965541b38c28e1e56f3245d27aa9d4442d435622fb452e034e6"
+        ]
+      },
+      {
+        "coverage_group": [
+          "wsdc_registry",
+          "origin"
+        ],
+        "listed_only_before_after": [
+          1,
+          0
+        ],
+        "row_sha256_expected_historical_current": [
+          "42efa5212363853adb123a04e6bddee98772391ba4c2b5506470bb8401044ef9",
+          "387f4984857bd373e1be6d52696e1ca4e2b85d40f81e0e506041c471cc346288",
+          "22452fbd4fdf33a4a23b61bfdea2055e3685c96afaa4b703dd4ff0d49fafb51a"
+        ]
+      }
+    ],
+    "exact_old_and_new_label_substitution": true,
+    "expected_labels": [
+      "8d83f549c554dbed94e67b433144ad7c834adb05afa3375673765d0b1a7d9f80",
+      "d1993123d1f15cd9fec6e4b6b3e1d8c894b3669155b4d2ed22de5036c2709889",
+      "6ead77bc6afbc23073468b2d55b8e366a341fb2a74d9382997fb80a23e16a961"
+    ],
+    "labels": [
+      "8d83f549c554dbed94e67b433144ad7c834adb05afa3375673765d0b1a7d9f80",
+      "d1993123d1f15cd9fec6e4b6b3e1d8c894b3669155b4d2ed22de5036c2709889",
+      "6ead77bc6afbc23073468b2d55b8e366a341fb2a74d9382997fb80a23e16a961"
+    ],
+    "rows_by_table": {
+      "coverage": 7,
+      "events": 202,
+      "registry_placements": 14931
+    },
+    "unchanged_count": 15138,
+    "unchanged_rows_sha256": "ac7b04c017a70cec59cd32b1980c71aba6082dc0d8d310286477a147a8afa2d1"
+  },
+  "raw_rows_exported": 0
+}

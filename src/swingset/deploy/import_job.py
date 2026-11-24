@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-Runner = Callable[[list[str], float], subprocess.CompletedProcess[str]]
+Runner = Callable[[list[str], float | None], subprocess.CompletedProcess[str]]
 
 
 @contextmanager
@@ -33,7 +33,7 @@ def interruptions() -> Generator[None, None, None]:
         signal.signal(signal.SIGTERM, previous)
 
 
-def command(arguments: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+def command(arguments: list[str], timeout: float | None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(arguments, capture_output=True, text=True, timeout=timeout, check=False)
 
 
@@ -105,14 +105,19 @@ class ImportJob:
         self.policy = private_json(policy, policy_sha256)
         require(
             self.policy["format"] == self.FORMAT
-            and type(self.policy[self.DEADLINE]) is int
-            and self.policy[self.DEADLINE] in self.DEADLINES
             and self.policy["minimum_free_bytes"] == 200 * 10**9
             and re.fullmatch(r"swingset-stage2-app-[0-9a-f]{12}", self.policy["deployment"])
             and re.fullmatch(r"sha256:[0-9a-f]{64}", self.policy["runtime_image"])
             and re.fullmatch(r"[0-9a-f]{64}", self.policy["source_sha256"])
             and len(self.policy["seven_original_apps"]) == 7
             and len({item["id"] for item in self.policy["seven_original_apps"]}) == 7
+        )
+        # Sealed older plans carry a numeric deadline. Validate their format, but
+        # run both old and new Stage 2 workloads to their native terminal state.
+        legacy_deadline = self.policy.get(self.DEADLINE)
+        require(
+            legacy_deadline is None
+            or (type(legacy_deadline) is int and legacy_deadline in self.DEADLINES)
         )
         for identifier in (container, platform):
             require(re.fullmatch(r"[0-9a-f]{64}", identifier))
@@ -139,9 +144,9 @@ class ImportJob:
             "samples": 0,
         }
 
-    def docker(self, *arguments: str, timeout: float = 20) -> subprocess.CompletedProcess[str]:
+    def docker(self, *arguments: str) -> subprocess.CompletedProcess[str]:
         try:
-            return self.runner(["docker", *arguments], timeout)
+            return self.runner(["docker", *arguments], None)
         except (OSError, subprocess.SubprocessError) as error:
             pinned = {self.container, self.platform}
             for name in ("seven_original_apps", "support5"):
@@ -155,7 +160,6 @@ class ImportJob:
                 {
                     "action": arguments[0],
                     "target": target,
-                    "timeout_seconds": timeout,
                     "error_type": type(error).__name__,
                 },
             )
@@ -299,7 +303,7 @@ class ImportJob:
                 self.result["requires_attended_escalation"] = True
                 raise ValueError("utility stop outcome remains unknown")
             self.result["stop_attempted"] = True
-            response = self.docker("stop", "--timeout", "120", self.container, timeout=150)
+            response = self.docker("stop", "--timeout", "-1", self.container)
             self.result["stop_exit"] = response.returncode
             final = self.bound()
             terminal = not final["State"]["Running"] and final["State"]["Pid"] == 0
@@ -339,7 +343,7 @@ class ImportJob:
             reserved = True
             self.result["start_attempted"] = True
             self.live()
-            require(self.docker("start", self.container, timeout=30).returncode == 0)
+            require(self.docker("start", self.container).returncode == 0)
             last_progress = -60.0
             last_native_progress = self.started
             native_progress = None
@@ -354,9 +358,6 @@ class ImportJob:
                 }
                 self.result["state_observed_at"] = observed_at
                 if not value["State"]["Running"]:
-                    break
-                if self.clock() - self.started >= self.policy[self.DEADLINE]:
-                    self.stop(f"{self.policy[self.DEADLINE]}-second deadline")
                     break
                 if self.clock() - last_progress >= 60:
                     signature = self.progress()

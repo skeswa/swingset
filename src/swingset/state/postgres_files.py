@@ -146,8 +146,11 @@ def verify(conn: Any, files: Mapping[str, Path], metadata: Mapping[str, Any]) ->
     """Fail closed on a selected row's absent file; unused object rows are harmless."""
     required: set[str] = set()
     bundles: set[str] = set()
-    manifests: set[str] = set()
+    pointer_manifests: set[str] = set()
+    captured_manifests: set[str] = set()
     artifacts: set[str] = set()
+    unretained: set[str] = set()
+    partial_manifests: list[str] = []
     missing_declarations: list[dict[str, str]] = []
 
     def need(name: str) -> Path:
@@ -302,7 +305,7 @@ def verify(conn: Any, files: Mapping[str, Path], metadata: Mapping[str, Any]) ->
             for generation in selected:
                 generation_required(generation)
         if policy.get("mode") == "partitioned":
-            manifests.add(str(policy["manifest_digest"]))
+            pointer_manifests.add(str(policy["manifest_digest"]))
     for name in files:
         if name.startswith("holds/"):
             hold = json.loads(need(name).read_text())
@@ -311,15 +314,25 @@ def verify(conn: Any, files: Mapping[str, Path], metadata: Mapping[str, Any]) ->
             for digest in hold.get("artifacts", []):
                 body = f"blobs/sha256/{digest[:2]}/{digest[2:4]}/{digest}"
                 raw(digest, "body" if body in files else "extract")
-    # Objects can retain index rows after unreferenced files are collected.
-    # Follow only supplied retained files and explicit publication pointers.
     for name in files:
         parts = Path(name).parts
         if name.startswith("objects/release_manifest/"):
-            manifests.add(parts[-1])
+            captured_manifests.add(parts[-1])
         elif name.startswith("partitions/manifests/") and name.endswith(".json"):
-            manifests.add(Path(name).stem)
-    for digest in manifests:
+            captured_manifests.add(Path(name).stem)
+    # A release manifest lists the partition files of one release. The baseline
+    # and each pending candidate point at a manifest, and recovery reads its
+    # partitions, so every one of them must be here.
+    #
+    # An older manifest can outlive its partitions. The collector keeps a
+    # partition only for a current row or a retained manifest, and the source
+    # checkpoint copied partitions by the same rule while copying every
+    # manifest. Such a manifest is like a library catalog card for a book that
+    # was given away: the card is still a true record. So a partition that only
+    # an older manifest names may be absent. It is counted in the report, and
+    # every partition that is present is still checked.
+    # collector rule: journal/decisions/0231-collect-every-unnamed-dependency-set-and-unrooted-object.md
+    for digest in sorted(pointer_manifests | captured_manifests):
         preferred = f"objects/release_manifest/{digest[:2]}/{digest}"
         path = (
             packed("release_manifest", digest)
@@ -328,9 +341,21 @@ def verify(conn: Any, files: Mapping[str, Path], metadata: Mapping[str, Any]) ->
         )
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError("retained release manifest identity differs")
-        manifest = json.loads(path.read_text())
-        artifacts.update(str(digest) for _, digest in manifest["built"])
-    for digest in artifacts:
+        named = {str(artifact) for _, artifact in json.loads(path.read_text())["built"]}
+        if digest in pointer_manifests:
+            artifacts.update(named)
+            continue
+        kept = {
+            artifact
+            for artifact in named
+            if f"partitions/{artifact[:2]}/{artifact}/sidecar.json" in files
+        }
+        artifacts.update(kept)
+        if kept != named:
+            partial_manifests.append(digest)
+            unretained.update(named - kept)
+    unretained -= artifacts
+    for digest in sorted(artifacts):
         path = need(f"partitions/{digest[:2]}/{digest}/sidecar.json")
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError("retained partition sidecar identity differs")
@@ -370,7 +395,9 @@ def verify(conn: Any, files: Mapping[str, Path], metadata: Mapping[str, Any]) ->
         "required_files": len(required),
         "input_bundles": len(bundles),
         "input_bundle_hashes": sorted(bundles),
-        "release_manifests": len(manifests),
+        "release_manifests": len(pointer_manifests | captured_manifests),
+        "partial_release_manifests": partial_manifests,
+        "unretained_partition_artifacts": len(unretained),
         "legacy_code_scopes": len(legacy_references),
         "legacy_code_bundles": sorted(set(legacy_bundles.values())),
     }

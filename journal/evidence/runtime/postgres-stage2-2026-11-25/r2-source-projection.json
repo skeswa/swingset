@@ -1,0 +1,36 @@
+{
+  "accepted": true,
+  "action_review_sha256": "75396e4de531eb5109e300570b41b70bbf4cea4d9136a6997448e04e36c4d5ae",
+  "authority": false,
+  "independent": true,
+  "observation_sha256": "6b564fc35ead417f9659d215dc6e4e08115abc7d65a2ce09a740a3cfd6b4b03a",
+  "observer_sha256": "502875d48e2c67af4853b6ec25f8cb92e1313d1113745fc0b6e3e788a4f9fa28",
+  "original_source_changes": 0,
+  "projection": {
+    "actor_effects": 0,
+    "at": 1795573970.9634945,
+    "bytes": 16082378008,
+    "dataset_projection_sha256": "eedeba33a18fa802ce246c487b11906408457a7ff9056088818fb8c16bcfb86f",
+    "directories": 4,
+    "directory_metadata_exact": true,
+    "disk_free_bytes": 559182823424,
+    "files": 45,
+    "jobs_address_idle": true,
+    "operator_address_idle": true,
+    "original_metadata_stable": true,
+    "private_manifest_mode": 384,
+    "projection_methods": {
+      "bounded_copy": 45,
+      "reflink": 0
+    },
+    "provider_calls": 0,
+    "remote_writes": 0
+  },
+  "raw_original_source_sha256": "21f1ae5b97b163e47c33be0c6f63627f796a075ba14abc48176fce03c07f2ded",
+  "result_sha256": "eedeba33a18fa802ce246c487b11906408457a7ff9056088818fb8c16bcfb86f",
+  "reviewer": "attendance_reviewer",
+  "subject_sha256": "0fa190ad256da171dba4f1db68da77d2b5ae9f060cd0fddbca39972cc129a3cb",
+  "terminal_review_sha256": "6c9ed47fd5846c5ec1b901f59a1ef9dbd2cc2c2981ba4b06fd37e6e8000b8aa3",
+  "transport_sha256": "5baed50f183058b9af34a393f27db94aad65579c1389c693180b82c4b0b1e953",
+  "verdict": "ACCEPT_45_FILE_PRIVATE_R2_SOURCE_PROJECTION_TERMINAL"
+}

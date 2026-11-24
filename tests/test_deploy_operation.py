@@ -134,6 +134,64 @@ def proof(tmp_path):
     return Operation(tmp_path, runner=docker), docker
 
 
+@pytest.mark.parametrize("stage2", [False, True])
+def test_relay_exception_is_limited_to_the_stage2_network_policy(tmp_path, monkeypatch, stage2):
+    import sys
+
+    from swingset.deploy import relay
+
+    deployment = "swingset-stage2-app-" + "a" * 12 if stage2 else "ordinary-proof"
+    path = tmp_path / "network.json"
+    path.write_text(
+        json.dumps(
+            {
+                "deployment": deployment,
+                "network": deployment + "-private",
+                "subnet": "192.168.20.0/24",
+                "image_id": "sha256:" + "a" * 64,
+                "workers": {"operator": {"address": "192.168.20.15", "database": "192.168.20.3"}},
+                "proxy": "192.168.20.2",
+                "dns": "192.168.20.4",
+            }
+        )
+    )
+    calls = []
+    monkeypatch.setattr(relay, "serve", lambda *args, **kwargs: calls.append((args, kwargs)))
+    base = ["relay", "--target", "shared-postgres"]
+    monkeypatch.setattr(sys, "argv", base)
+    relay.main()
+    assert calls[-1][1] == {"stage2": False}
+    monkeypatch.setattr(sys, "argv", [*base, "--stage2-network-policy", str(path)])
+    if stage2:
+        relay.main()
+        assert calls[-1][1] == {"stage2": True}
+    else:
+        with pytest.raises(ValueError, match="exact private Stage 2 policy"):
+            relay.main()
+        assert len(calls) == 1
+
+
+def test_relay_reports_timed_out_direction_without_logging_data(capsys):
+    import socket
+    import time
+
+    from swingset.deploy import relay
+
+    client, source = socket.socketpair()
+    destination, server = socket.socketpair()
+    with client, source, destination, server:
+        client.sendall(b"fixture-private-value")
+        source.settimeout(0.02)
+        relay._copy(source, destination, "to_postgres", time.monotonic(), 50123, 50124)
+        assert server.recv(256) == b"fixture-private-value"
+        assert server.recv(1) == b""
+    output = capsys.readouterr().err
+    assert 'event="relay_stream_closed"' in output and 'reason="timeout"' in output
+    assert 'direction="to_postgres"' in output and 'action="receive"' in output
+    assert "client_port=50123" in output and "bytes_forwarded=21" in output
+    assert "fixture-private-value" not in output
+
+
 def test_inventory_retains_healthcheck_less_records_without_requesting_or_logging_env(proof):
     operation, docker = proof
     healthy = docker.identifiers["relay"]

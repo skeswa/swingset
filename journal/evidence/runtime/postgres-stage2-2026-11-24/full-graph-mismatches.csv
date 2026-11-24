@@ -1,0 +1,917 @@
+unit,attribution
+link/event/2018-11-cozyswing,linker_version 9 to 10
+link/event/2019-02-carnival-swing-cologne,linker_version 9 to 10
+link/event/2019-03-west-in-lyon,linker_version 9 to 10
+link/event/2019-04-zouk-german-open-championship,linker_version 9 to 10
+link/event/2019-05-taf-german-masters-west,linker_version 9 to 10
+link/event/2019-07-neverland-swing,linker_version 9 to 10
+link/event/2019-08-german-open-wcs-championships,linker_version 9 to 10
+link/event/2019-09-bavarian-open-wcs,linker_version 9 to 10
+link/event/2019-10-warsaw-halloween-swing,linker_version 9 to 10
+link/event/2019-11-taf-deutsche-meisterschaft-west-coast-swing,linker_version 9 to 10
+link/event/2019-12-berlin-swing-revolution,linker_version 9 to 10
+link/event/2020-01-budafest-open-wcs-championships,linker_version 9 to 10
+link/event/2020-01-municorn-swing,linker_version 9 to 10
+link/event/2020-02-carnival-swing-cologne,linker_version 9 to 10
+link/event/2021-09-midland-swing-open,linker_version 9 to 10
+link/event/2021-10-warsaw-halloween-swing,linker_version 9 to 10
+link/event/2021-12-berlin-swing-revolution,linker_version 9 to 10
+link/event/2022-01-budafest-open-wcs-championships,linker_version 9 to 10
+link/event/2022-03-normandie-on-west,linker_version 9 to 10
+link/event/2022-03-westie-spring-thing,linker_version 9 to 10
+link/event/2022-04-detonation-dance,linker_version 9 to 10
+link/event/2022-04-south-westie-swing,linker_version 9 to 10
+link/event/2022-04-swingin-festival,linker_version 9 to 10
+link/event/2022-05-nordic-wcs-championships,linker_version 9 to 10
+link/event/2022-06-baltic-swing,linker_version 9 to 10
+link/event/2022-06-d-town-swing,linker_version 9 to 10
+link/event/2022-07-neverland-swing,linker_version 9 to 10
+link/event/2022-08-german-open-championships,linker_version 9 to 10
+link/event/2022-08-uptown-swing,linker_version 9 to 10
+link/event/2022-09-bavarian-open,linker_version 9 to 10
+link/event/2022-09-cologne-swing-weekend,linker_version 9 to 10
+link/event/2022-09-finnfest,linker_version 9 to 10
+link/event/2022-09-midland-swing-open,linker_version 9 to 10
+link/event/2022-10-warsaw-halloween-swing,linker_version 9 to 10
+link/event/2022-10-wcs-festival,linker_version 9 to 10
+link/event/2022-11-scandinavian-open-wcs,linker_version 9 to 10
+link/event/2022-12-berlin-swing-revolution,linker_version 9 to 10
+link/event/2022-12-global-grand-prix-swing-dance-championships,linker_version 9 to 10
+link/event/2023-01-budafest-open-wcs-championships,linker_version 9 to 10
+link/event/2023-01-westie-gala,linker_version 9 to 10
+link/event/2023-02-valentine-swing,linker_version 9 to 10
+link/event/2023-03-5280-westival,linker_version 9 to 10
+link/event/2023-03-dowcs,linker_version 9 to 10
+link/event/2023-03-westie-spring-thing,linker_version 9 to 10
+link/event/2023-04-detonation-dance,linker_version 9 to 10
+link/event/2023-04-nordic-wcs-championships,linker_version 9 to 10
+link/event/2023-04-swingin-festival,linker_version 9 to 10
+link/event/2023-05-tlv-swingfest,linker_version 9 to 10
+link/event/2023-06-baltic-swing,linker_version 9 to 10
+link/event/2023-06-d-town-swing,linker_version 9 to 10
+link/event/2023-06-hungarian-open,linker_version 9 to 10
+link/event/2023-07-neverland-swing,linker_version 9 to 10
+link/event/2023-07-rock-the-barn,linker_version 9 to 10
+link/event/2023-08-german-open-championships,linker_version 9 to 10
+link/event/2023-08-uptown-swing,linker_version 9 to 10
+link/event/2023-09-bavarian-open-west-coast-swing-championships,linker_version 9 to 10
+link/event/2023-09-cologne-swing-weekend,linker_version 9 to 10
+link/event/2023-09-finnfest,linker_version 9 to 10
+link/event/2023-09-german-open-bachata-championship,linker_version 9 to 10
+link/event/2023-09-midland-swing-open,linker_version 9 to 10
+link/event/2023-10-augsburg-westie-station,linker_version 9 to 10
+link/event/2023-10-milan-modern-swing,linker_version 9 to 10
+link/event/2023-10-warsaw-halloween-swing,linker_version 9 to 10
+link/event/2023-10-wcs-festival,linker_version 9 to 10
+link/event/2023-11-scandinavian-open-wcs-snow,linker_version 9 to 10
+link/event/2023-12-berlin-swing-revolution,linker_version 9 to 10
+link/event/2023-12-global-grand-prix-west-coast-swing-reunion,linker_version 9 to 10
+link/event/2023-12-munich-bachata-fest,linker_version 9 to 10
+link/event/2023-12-westie-gala,linker_version 9 to 10
+link/event/2023-12-winter-white-wcs,linker_version 9 to 10
+link/event/2024-01-budafest-open-wcs-championships,linker_version 9 to 10
+link/event/2024-01-swing-resolution,linker_version 9 to 10
+link/event/2024-01-swingcouver,linker_version 9 to 10
+link/event/2024-02-euro-dance-festival,linker_version 9 to 10
+link/event/2024-02-paris-swing-classic,linker_version 9 to 10
+link/event/2024-02-valentine-swing,linker_version 9 to 10
+link/event/2024-03-5280-westival,linker_version 9 to 10
+link/event/2024-03-west-in-lyon,linker_version 9 to 10
+link/event/2024-03-westie-spring-thing,linker_version 9 to 10
+link/event/2024-04-city-of-angels-swing-event,linker_version 9 to 10
+link/event/2024-04-detonation-dance,linker_version 9 to 10
+link/event/2024-04-dutch-open-west-coast-swing,linker_version 9 to 10
+link/event/2024-04-nordic-wcs-championships,linker_version 9 to 10
+link/event/2024-04-slovenian-open-trial-event,linker_version 9 to 10
+link/event/2024-04-som-swing-of-music,linker_version 9 to 10
+link/event/2024-04-swingin-festival,linker_version 9 to 10
+link/event/2024-05-french-open-wcs,linker_version 9 to 10
+link/event/2024-05-hungarian-open,linker_version 9 to 10
+link/event/2024-05-soswing,linker_version 9 to 10
+link/event/2024-05-spring-time-swing-trial-event,linker_version 9 to 10
+link/event/2024-06-bachata-sensual-congress-germany,linker_version 9 to 10
+link/event/2024-06-baltic-swing,linker_version 9 to 10
+link/event/2024-06-d-town-swing,linker_version 9 to 10
+link/event/2024-06-dance-n-play,linker_version 9 to 10
+link/event/2024-06-disco-america,linker_version 9 to 10
+link/event/2024-06-neverlandswing,linker_version 9 to 10
+link/event/2024-07-rock-the-barn,linker_version 9 to 10
+link/event/2024-07-saunaswing,linker_version 9 to 10
+link/event/2024-07-sea-sun-swing-camp,linker_version 9 to 10
+link/event/2024-07-the-bend-connection,linker_version 9 to 10
+link/event/2024-08-bristol-swing-fiesta,linker_version 9 to 10
+link/event/2024-08-rolling-swing,linker_version 9 to 10
+link/event/2024-08-swingtime-denver,linker_version 9 to 10
+link/event/2024-08-the-german-open-wcs-championships,linker_version 9 to 10
+link/event/2024-08-uptown-swing,linker_version 9 to 10
+link/event/2024-08-wcs-magyar-kupa,linker_version 9 to 10
+link/event/2024-09-bavarian-open-west-coast-swing-championships,linker_version 9 to 10
+link/event/2024-09-bindaas-bachata-festival,linker_version 9 to 10
+link/event/2024-09-finnfest,linker_version 9 to 10
+link/event/2024-09-midland-swing-open,linker_version 9 to 10
+link/event/2024-09-mooseland-swing,linker_version 9 to 10
+link/event/2024-09-retaliation-swing,linker_version 9 to 10
+link/event/2024-09-the-aloha-open,linker_version 9 to 10
+link/event/2024-09-wcs-party,linker_version 9 to 10
+link/event/2024-10-augsburg-westie-station,linker_version 9 to 10
+link/event/2024-10-bachata-explosion,linker_version 9 to 10
+link/event/2024-10-boogie-by-the-bay,linker_version 9 to 10
+link/event/2024-10-german-open-championship,linker_version 9 to 10
+link/event/2024-10-halloween-swingthing,linker_version 9 to 10
+link/event/2024-10-milan-modern-swing,linker_version 9 to 10
+link/event/2024-10-scandinavian-open-wcs-snow,linker_version 9 to 10
+link/event/2024-10-swingside-invitational,linker_version 9 to 10
+link/event/2024-10-warsaw-halloween-swing,linker_version 9 to 10
+link/event/2024-10-wcs-festival,linker_version 9 to 10
+link/event/2024-10-westie-s-angels,linker_version 9 to 10
+link/event/2024-11-flowstate-wcs-zouk-festival,linker_version 9 to 10
+link/event/2024-11-pure-bachata-winter-festival,linker_version 9 to 10
+link/event/2024-11-sea-to-sky-seattle,linker_version 9 to 10
+link/event/2024-11-stockholm-sensusal-festival,linker_version 9 to 10
+link/event/2024-11-westie-pink-city,linker_version 9 to 10
+link/event/2024-12-berlin-swing-revolution,linker_version 9 to 10
+link/event/2024-12-copenhagen-bachata-congress,linker_version 9 to 10
+link/event/2024-12-global-grand-prix-west-coast-swing,linker_version 9 to 10
+link/event/2024-12-pure-bachata-role-rotation-weekend-cologne,linker_version 9 to 10
+link/event/2024-12-swingvester-25,linker_version 9 to 10
+link/event/2024-12-westie-gala,linker_version 9 to 10
+link/event/2024-12-winter-white-wcs,linker_version 9 to 10
+link/event/2025-01-austin-swing-dance-championships,linker_version 9 to 10
+link/event/2025-01-avignon-city-swing,linker_version 9 to 10
+link/event/2025-01-budafest-open-wcs-championships,linker_version 9 to 10
+link/event/2025-01-country-couver,linker_version 9 to 10
+link/event/2025-01-derby-city-swing,linker_version 9 to 10
+link/event/2025-01-freedom-swing-dance-challenge,linker_version 9 to 10
+link/event/2025-01-latin-dream-bachata-festival,linker_version 9 to 10
+link/event/2025-01-monterey-swing-fest,linker_version 9 to 10
+link/event/2025-01-munich-bachata-fest,linker_version 9 to 10
+link/event/2025-01-nj-hustle-congress,linker_version 9 to 10
+link/event/2025-01-paris-swing-classic,linker_version 9 to 10
+link/event/2025-01-pure-bachata-urban-fusion-festival,linker_version 9 to 10
+link/event/2025-01-swing-resolution,linker_version 9 to 10
+link/event/2025-01-swingcouver,linker_version 9 to 10
+link/event/2025-01-terra-livre-dance-festival-winter-edition,linker_version 9 to 10
+link/event/2025-02-bachatation-festival,linker_version 9 to 10
+link/event/2025-02-capital-swing-dance-convention,linker_version 9 to 10
+link/event/2025-02-luxembourg-bachata-family-festival,linker_version 9 to 10
+link/event/2025-02-nrw-united-bachata-festival,linker_version 9 to 10
+link/event/2025-02-rose-city-swing,linker_version 9 to 10
+link/event/2025-02-swing-crush,linker_version 9 to 10
+link/event/2025-02-swingtzerland,linker_version 9 to 10
+link/event/2025-02-trinity-swing,linker_version 9 to 10
+link/event/2025-02-valentine-swing,linker_version 9 to 10
+link/event/2025-02-winter-coast-swing,linker_version 9 to 10
+link/event/2025-03-5280-westival,linker_version 9 to 10
+link/event/2025-03-bachata-geneva-festival-bachata-social-world-cup,linker_version 9 to 10
+link/event/2025-03-bindaas-bachata-festival,linker_version 9 to 10
+link/event/2025-03-by-town-open-bto,linker_version 9 to 10
+link/event/2025-03-dutch-open-west-coast-swing,linker_version 9 to 10
+link/event/2025-03-euro-dance-festival,linker_version 9 to 10
+link/event/2025-03-king-swing,linker_version 9 to 10
+link/event/2025-03-novice-invitational,linker_version 9 to 10
+link/event/2025-03-the-boston-tea-party,linker_version 9 to 10
+link/event/2025-03-uk-wcs-championships,linker_version 9 to 10
+link/event/2025-03-west-in-lyon,linker_version 9 to 10
+link/event/2025-03-westie-spring-thing,linker_version 9 to 10
+link/event/2025-04-bachata-festival-germany,linker_version 9 to 10
+link/event/2025-04-city-of-angels,linker_version 9 to 10
+link/event/2025-04-detonation-dance,linker_version 9 to 10
+link/event/2025-04-easter-swing,linker_version 9 to 10
+link/event/2025-04-slovenian-open,linker_version 9 to 10
+link/event/2025-04-spring-time-swing,linker_version 9 to 10
+link/event/2025-04-swingin-festival,linker_version 9 to 10
+link/event/2025-04-swingover,linker_version 9 to 10
+link/event/2025-04-tulsa-spring-swing,linker_version 9 to 10
+link/event/2025-04-westy-nantes,linker_version 9 to 10
+link/event/2025-05-bachata-sphere-weekend-paris,linker_version 9 to 10
+link/event/2025-05-beemad,linker_version 9 to 10
+link/event/2025-05-dance-jam-jack-jill-weekend,linker_version 9 to 10
+link/event/2025-05-hungarian-open,linker_version 9 to 10
+link/event/2025-05-med-in-swing,linker_version 9 to 10
+link/event/2025-05-n-xt-level-swing,linker_version 9 to 10
+link/event/2025-05-nanaimo-dance-fusion,linker_version 9 to 10
+link/event/2025-05-nordic-wcs-championships,linker_version 9 to 10
+link/event/2025-05-pure-bachata-summer-festival-bachata-world-cup-geneva-qualifiers-event-germany,linker_version 9 to 10
+link/event/2025-05-som-swing-of-music,linker_version 9 to 10
+link/event/2025-05-soswing,linker_version 9 to 10
+link/event/2025-05-swingin-into-spring,linker_version 9 to 10
+link/event/2025-05-usa-grand-national-dance-championships,linker_version 9 to 10
+link/event/2025-06-bachata-beach-festival,linker_version 9 to 10
+link/event/2025-06-bachata-sensual-congress-germany,linker_version 9 to 10
+link/event/2025-06-baltic-swing,linker_version 9 to 10
+link/event/2025-06-barock-swing-ludwigsburg,linker_version 9 to 10
+link/event/2025-06-d-townswing,linker_version 9 to 10
+link/event/2025-06-dance-n-play,linker_version 9 to 10
+link/event/2025-06-festival-city-swing,linker_version 9 to 10
+link/event/2025-06-french-connection-wcs,linker_version 9 to 10
+link/event/2025-06-french-open-wcs,linker_version 9 to 10
+link/event/2025-06-hembsy-chill-silc-competition,linker_version 9 to 10
+link/event/2025-06-jack-jill-o-rama,linker_version 9 to 10
+link/event/2025-06-liberty-swing-dance-championships,linker_version 9 to 10
+link/event/2025-06-michigan-classic,linker_version 9 to 10
+link/event/2025-06-neverlandswing,linker_version 9 to 10
+link/event/2025-06-nordic-bachata-congress,linker_version 9 to 10
+link/event/2025-06-orange-blossom-dance-festival,linker_version 9 to 10
+link/event/2025-06-terra-livre-dance-festival-summer-edition,linker_version 9 to 10
+link/event/2025-07-big-apple-dance-festival,linker_version 9 to 10
+link/event/2025-07-dance-mardi-gras,linker_version 9 to 10
+link/event/2025-07-mediterranean-open-wcs,linker_version 9 to 10
+link/event/2025-07-midwest-westie-fest,owner accepted for later data QA
+link/event/2025-07-phoenix-of-july,linker_version 9 to 10
+link/event/2025-07-rock-the-barn,linker_version 9 to 10
+link/event/2025-07-saunaswing,linker_version 9 to 10
+link/event/2025-07-warsaw-summer-nights-westival,linker_version 9 to 10
+link/event/2025-07-wild-wild-westie,linker_version 9 to 10
+link/event/2025-08-arizona-dance-classic,linker_version 9 to 10
+link/event/2025-08-bristol-swing-fiesta,linker_version 9 to 10
+link/event/2025-08-german-open-west-coast-swing,linker_version 9 to 10
+link/event/2025-08-grand-party-sofia-gps,linker_version 9 to 10
+link/event/2025-08-lisbon-westie-fest,linker_version 9 to 10
+link/event/2025-08-new-england-dance-festival,linker_version 9 to 10
+link/event/2025-08-rolling-swing,linker_version 9 to 10
+link/event/2025-08-summer-hummer,linker_version 9 to 10
+link/event/2025-08-swing-fling,linker_version 9 to 10
+link/event/2025-08-swingtacular-the-galactic-open,linker_version 9 to 10
+link/event/2025-08-swingtime-denver,linker_version 9 to 10
+link/event/2025-08-the-bend-connection,linker_version 9 to 10
+link/event/2025-08-uptown-swing,linker_version 9 to 10
+link/event/2025-08-wcs-magyar-kupa,linker_version 9 to 10
+link/event/2025-09-bachata-sensual-chicago,linker_version 9 to 10
+link/event/2025-09-bavarian-open-west-coast-swing-championships,linker_version 9 to 10
+link/event/2025-09-extravadanza-bachata-congress,linker_version 9 to 10
+link/event/2025-09-finnfest,linker_version 9 to 10
+link/event/2025-09-midland-swing-open,linker_version 9 to 10
+link/event/2025-09-mooseland-swing,linker_version 9 to 10
+link/event/2025-09-philly-swing-dance-classic,linker_version 9 to 10
+link/event/2025-09-retaliation-swing,linker_version 9 to 10
+link/event/2025-09-trilogy-swing,linker_version 9 to 10
+link/event/2025-09-wcs-party,linker_version 9 to 10
+link/event/2025-10-atlanta-swing-classic,linker_version 9 to 10
+link/event/2025-10-augsburg-westie-station,linker_version 9 to 10
+link/event/2025-10-bachata-zouk-royals,linker_version 9 to 10
+link/event/2025-10-boogie-by-the-bay,linker_version 9 to 10
+link/event/2025-10-halloween-swingthing,linker_version 9 to 10
+link/event/2025-10-milan-modern-swing,linker_version 9 to 10
+link/event/2025-10-montreal-westie-fest,linker_version 9 to 10
+link/event/2025-10-norwegian-open-wcs,linker_version 9 to 10
+link/event/2025-10-sass-spooky-albany-swing-spectacular,linker_version 9 to 10
+link/event/2025-10-swing-city-chicago,linker_version 9 to 10
+link/event/2025-10-swingside-invitational,linker_version 9 to 10
+link/event/2025-10-swustlicious,linker_version 9 to 10
+link/event/2025-10-the-aloha-open,linker_version 9 to 10
+link/event/2025-10-warsaw-halloween-swing,linker_version 9 to 10
+link/event/2025-10-wcs-festival,linker_version 9 to 10
+link/event/2025-11-autumn-swing-challenge,linker_version 9 to 10
+link/event/2025-11-ceroc-champs,linker_version 9 to 10
+link/event/2025-11-dc-swing-experience-dcsx,linker_version 9 to 10
+link/event/2025-11-flowstate-west-coast-swing-zouk-festival,linker_version 9 to 10
+link/event/2025-11-midnight-madness-wcs,linker_version 9 to 10
+link/event/2025-11-northeast-swing-classic,linker_version 9 to 10
+link/event/2025-11-pure-bachata-winter-festival,linker_version 9 to 10
+link/event/2025-11-rocket-city-swing,linker_version 9 to 10
+link/event/2025-11-scandinavian-open-wcs-snow,linker_version 9 to 10
+link/event/2025-11-the-open-world-swing-dance-championships,linker_version 9 to 10
+link/event/2025-11-westie-pink-city,linker_version 9 to 10
+link/event/2025-11-westie-s-angels,linker_version 9 to 10
+link/event/2025-12-bachata-beyond-the-enchanted-realm-of-rhythm,linker_version 9 to 10
+link/event/2025-12-berlin-swing-revolution,linker_version 9 to 10
+link/event/2025-12-global-grand-prix-west-coast-swing-championships,linker_version 9 to 10
+link/event/2025-12-new-year-s-swing-fling,linker_version 9 to 10
+link/event/2025-12-santa-swing,linker_version 9 to 10
+link/event/2025-12-swingle-bell-rock,linker_version 9 to 10
+link/event/2025-12-westie-gala,linker_version 9 to 10
+link/event/2025-12-winter-white-west-coast-swing,linker_version 9 to 10
+link/event/2026-01-austin-swing-dance-championships,linker_version 9 to 10
+link/event/2026-01-avignon-city-swing,linker_version 9 to 10
+link/event/2026-01-bachazouk-bachata-festival,linker_version 9 to 10
+link/event/2026-01-big-3-festival-hamburg-bachata-jack-jill,linker_version 9 to 10
+link/event/2026-01-big-3-festival-hamburg-salsa-jack-jill,linker_version 9 to 10
+link/event/2026-01-budafest-open-wcs-championships,linker_version 9 to 10
+link/event/2026-01-countdown-swing-boston,linker_version 9 to 10
+link/event/2026-01-derby-city-swing,linker_version 9 to 10
+link/event/2026-01-floorplay-swing-vacation,linker_version 9 to 10
+link/event/2026-01-freedom-swing-dance-challenge,linker_version 9 to 10
+link/event/2026-01-latin-dreams,linker_version 9 to 10
+link/event/2026-01-monterey-swing-fest,linker_version 9 to 10
+link/event/2026-01-nj-hustle-congress,linker_version 9 to 10
+link/event/2026-01-paris-swing-classic,linker_version 9 to 10
+link/event/2026-01-pure-bachata-role-rotation-weekend-cologne,linker_version 9 to 10
+link/event/2026-01-spotlight-new-year-s-celebration,linker_version 9 to 10
+link/event/2026-01-swing-resolution,linker_version 9 to 10
+link/event/2026-01-swingcouver,linker_version 9 to 10
+link/event/2026-01-swingvester,linker_version 9 to 10
+link/event/2026-01-ucwdc-country-dance-world-championships,linker_version 9 to 10
+link/event/2026-02-arousa-westie-fest,linker_version 9 to 10
+link/event/2026-02-capital-swing-convention,linker_version 9 to 10
+link/event/2026-02-charlotte-westiefest,linker_version 9 to 10
+link/event/2026-02-euro-dance-festival,linker_version 9 to 10
+link/event/2026-02-munich-bachata-fest,linker_version 9 to 10
+link/event/2026-02-prague-alchemy-swing,linker_version 9 to 10
+link/event/2026-02-rose-city-swing,owner accepted for later data QA
+link/event/2026-02-swing-crush,linker_version 9 to 10
+link/event/2026-02-swingtzerland,linker_version 9 to 10
+link/event/2026-02-trinity-swing,linker_version 9 to 10
+link/event/2026-02-valentine-swing,linker_version 9 to 10
+link/event/2026-02-waterloo-ontario-open-west-coast-swing-championships,linker_version 9 to 10
+link/event/2026-02-winter-coast-swing,linker_version 9 to 10
+link/event/2026-03-5280-westival,linker_version 9 to 10
+link/event/2026-03-all-star-swingjam,linker_version 9 to 10
+link/event/2026-03-dutch-open-west-coast-swing,linker_version 9 to 10
+link/event/2026-03-h-town-throw-down,linker_version 9 to 10
+link/event/2026-03-king-swing,linker_version 9 to 10
+link/event/2026-03-madjam-mid-atlantic-dance-jam,linker_version 9 to 10
+link/event/2026-03-new-york-flow-festival,linker_version 9 to 10
+link/event/2026-03-the-boston-tea-party,linker_version 9 to 10
+link/event/2026-03-the-chicago-classic,linker_version 9 to 10
+link/event/2026-03-uk-west-coast-swing-championships,linker_version 9 to 10
+link/event/2026-03-west-in-lyon,linker_version 9 to 10
+link/event/2026-03-westie-spring-thing,linker_version 9 to 10
+link/event/2026-04-asia-wcs-open,linker_version 9 to 10
+link/event/2026-04-city-of-angels-wcs,linker_version 9 to 10
+link/event/2026-04-detonation-dance,linker_version 9 to 10
+link/event/2026-04-easter-swing,linker_version 9 to 10
+link/event/2026-04-korean-open-wcs-championships,linker_version 9 to 10
+link/event/2026-04-nordic-wcs-championships,linker_version 9 to 10
+link/event/2026-04-slovenian-open,linker_version 9 to 10
+link/event/2026-04-spring-time-swing,linker_version 9 to 10
+link/event/2026-04-swing-in-bloom,linker_version 9 to 10
+link/event/2026-04-swing-in-capital,linker_version 9 to 10
+link/event/2026-04-swingin-festival,linker_version 9 to 10
+link/event/2026-04-swingover,linker_version 9 to 10
+link/event/2026-04-tulsa-spring-swing,linker_version 9 to 10
+link/event/2026-04-westy-nantes,linker_version 9 to 10
+link/event/2026-05-beemad,linker_version 9 to 10
+link/event/2026-05-french-open-wcs,linker_version 9 to 10
+link/event/2026-05-gateway-swing-classic,linker_version 9 to 10
+link/event/2026-05-hungarian-open,linker_version 9 to 10
+link/event/2026-05-med-in-swing,linker_version 9 to 10
+link/event/2026-05-michigan-classic,linker_version 9 to 10
+link/event/2026-05-nanaimo-dance-fusion,linker_version 9 to 10
+link/event/2026-05-som-swing-of-music,linker_version 9 to 10
+link/event/2026-05-soswing,owner accepted for later data QA
+link/event/2026-05-swingin-into-spring,linker_version 9 to 10
+link/event/2026-05-usa-grand-national-dance-championships,linker_version 9 to 10
+link/event/2026-05-westie-weekend,linker_version 9 to 10
+link/event/2026-06-bachata-beach-festival,linker_version 9 to 10
+link/event/2026-06-baltic-swing,linker_version 9 to 10
+link/event/2026-06-baroqueswing,linker_version 9 to 10
+link/event/2026-06-d-townswing,linker_version 9 to 10
+link/event/2026-06-disco-america,linker_version 9 to 10
+link/event/2026-06-festival-city-swing,linker_version 9 to 10
+link/event/2026-06-hembsy-chill-silc-competition,linker_version 9 to 10
+link/event/2026-06-jack-jill-o-rama,linker_version 9 to 10
+link/event/2026-06-liberty-swing-dance-championships,linker_version 9 to 10
+link/event/2026-06-milan-swing-vibes,linker_version 9 to 10
+link/event/2026-06-neverlandswing-dutch-swing-championships,linker_version 9 to 10
+link/event/2026-06-orange-blossom-dance-festival,linker_version 9 to 10
+link/event/2026-06-swingapalooza,linker_version 9 to 10
+link/event/2026-07-big-apple-dance-festival,linker_version 9 to 10
+link/event/2026-07-carolina-summer-swing,linker_version 9 to 10
+link/event/2026-07-florida-dance-magic,linker_version 9 to 10
+link/event/2026-07-french-connection-wcs,linker_version 9 to 10
+link/event/2026-07-infinite-swing,linker_version 9 to 10
+link/event/2026-07-mediterranean-open-wcs,linker_version 9 to 10
+link/event/2026-07-midwest-westie-fest,owner accepted for later data QA
+link/event/2026-07-my-swing,linker_version 9 to 10
+link/event/2026-07-phoenix-of-july,linker_version 9 to 10
+link/event/2026-07-rock-the-barn,linker_version 9 to 10
+link/event/2026-07-saunaswing,linker_version 9 to 10
+link/event/2026-07-swinglab-berlin,linker_version 9 to 10
+link/event/2026-07-warsaw-summer-nights-westival,linker_version 9 to 10
+link/event/2026-07-wild-wild-westie,linker_version 9 to 10
+link/event/2026-08-arizona-dance-classic,linker_version 9 to 10
+link/event/2026-08-bristol-swing-fiesta,linker_version 9 to 10
+link/event/2026-08-desert-city-swing,linker_version 9 to 10
+link/event/2026-08-german-open-wcs,linker_version 9 to 10
+link/event/2026-08-grand-party-sofia-gps,linker_version 9 to 10
+link/event/2026-08-lisbon-westie-fest,linker_version 9 to 10
+link/event/2026-08-manneken-swing,linker_version 9 to 10
+link/event/2026-08-rolling-swing,linker_version 9 to 10
+link/event/2026-08-sea-sun-and-swing,linker_version 9 to 10
+link/event/2026-08-summer-hummer,linker_version 9 to 10
+link/event/2026-08-swing-creation-hamburg,linker_version 9 to 10
+link/event/2026-08-swing-fling,linker_version 9 to 10
+link/event/2026-08-swingtacular-the-galactic-open,linker_version 9 to 10
+link/event/2026-08-the-bend-connection,linker_version 9 to 10
+link/event/2026-08-uptown-swing,linker_version 9 to 10
+link/event/2026-08-westie-joy,linker_version 9 to 10
+link/event/2026-09-bavarian-open-west-coast-swing-championships,linker_version 9 to 10
+link/event/2026-09-calgary-town-open,linker_version 9 to 10
+link/event/2026-09-finnfest,linker_version 9 to 10
+link/event/2026-09-global-grand-prix-west-coast-swing-championships-wsdc-409,linker_version 9 to 10
+link/event/2026-09-midland-swing-open,linker_version 9 to 10
+link/event/2026-09-mooseland-swing,linker_version 9 to 10
+link/event/2026-09-philly-swing-classic,linker_version 9 to 10
+link/event/2026-09-retaliation-swing,linker_version 9 to 10
+link/event/2026-09-swingtime-denver,linker_version 9 to 10
+link/event/2026-09-the-aloha-open,linker_version 9 to 10
+link/event/2026-09-wcs-party-in-vienna,linker_version 9 to 10
+link/event/2026-10-atlanta-swing-classic,linker_version 9 to 10
+link/event/2026-10-augsburg-westie-station,linker_version 9 to 10
+link/event/2026-10-boogie-by-the-bay,linker_version 9 to 10
+link/event/2026-10-halloween-swingthing,linker_version 9 to 10
+link/event/2026-10-norwegian-open-wcs,linker_version 9 to 10
+link/event/2026-10-paradise-dance-festival,linker_version 9 to 10
+link/event/2026-10-river-swing-nights,linker_version 9 to 10
+link/event/2026-10-sass-spooky-albany-swing-spectacular,linker_version 9 to 10
+link/event/2026-10-swingside-invitational,linker_version 9 to 10
+link/event/2026-10-wcs-festival-dusseldorf,linker_version 9 to 10
+link/event/2026-10-westie-harbor,linker_version 9 to 10
+project/inventory/all,series name changes with tied registry input order
+project/resolution/2022-09-finnfest,selected inventory changed
+project/resolution/2022-09-midland-swing-open,selected inventory changed
+project/resolution/2022-10-warsaw-halloween-swing,selected inventory changed
+project/resolution/2022-10-wcs-festival,selected inventory changed
+project/resolution/2022-10-wcs-festival-dusseldorf,selected inventory changed
+project/resolution/2022-11-scandinavian-open-wcs,selected inventory changed
+project/resolution/2022-11-scandinavian-open-wcs-snow,selected inventory changed
+project/resolution/2022-12-berlin-swing-revolution,selected inventory changed
+project/resolution/2022-12-global-grand-prix-swing-dance-championships,selected inventory changed
+project/resolution/2023-01-budafest,selected inventory changed
+project/resolution/2023-01-budafest-open-wcs-championships,selected inventory changed
+project/resolution/2023-01-westie-gala,selected inventory changed
+project/resolution/2023-02-valentine-swing,selected inventory changed
+project/resolution/2023-03-5280-westival,selected inventory changed
+project/resolution/2023-03-dowcs,selected inventory changed
+project/resolution/2023-03-dutch-open,selected inventory changed
+project/resolution/2023-03-westie-spring-thing,selected inventory changed
+project/resolution/2023-04-detonation-dance,selected inventory changed
+project/resolution/2023-04-nordic-wcs-championships,selected inventory changed
+project/resolution/2023-04-swingin-festival,selected inventory changed
+project/resolution/2023-05-tlv-swingfest,selected inventory changed
+project/resolution/2023-06-baltic-swing,selected inventory changed
+project/resolution/2023-06-d-town-swing,selected inventory changed
+project/resolution/2023-06-hungarian-open,selected inventory changed
+project/resolution/2023-06-jack-jill-o-rama,selected inventory changed
+project/resolution/2023-06-neverlandswing,selected inventory changed
+project/resolution/2023-07-neverland-swing,selected inventory changed
+project/resolution/2023-07-rock-the-barn,selected inventory changed
+project/resolution/2023-08-bavarian-open,selected inventory changed
+project/resolution/2023-08-german-open,selected inventory changed
+project/resolution/2023-08-german-open-championships,selected inventory changed
+project/resolution/2023-08-uptown-swing,selected inventory changed
+project/resolution/2023-09-bavarian-open-west-coast-swing-championships,selected inventory changed
+project/resolution/2023-09-cologne-swing-weekend,selected inventory changed
+project/resolution/2023-09-finnfest,selected inventory changed
+project/resolution/2023-09-german-open-bachata-championship,selected inventory changed
+project/resolution/2023-09-midland-swing-open,selected inventory changed
+project/resolution/2023-10-augsburg-westie-station,selected inventory changed
+project/resolution/2023-10-milan-modern-swing,selected inventory changed
+project/resolution/2023-10-warsaw-halloween-swing,selected inventory changed
+project/resolution/2023-10-wcs-festival,selected inventory changed
+project/resolution/2023-10-wcs-festival-dusseldorf,selected inventory changed
+project/resolution/2023-11-scandinavian-open-wcs-snow,selected inventory changed
+project/resolution/2023-11-winter-white,selected inventory changed
+project/resolution/2023-12-berlin-swing-revolution,selected inventory changed
+project/resolution/2023-12-global-grand-prix-swing-dance-championships,selected inventory changed
+project/resolution/2023-12-global-grand-prix-west-coast-swing-reunion,selected inventory changed
+project/resolution/2023-12-munich-bachata-fest,selected inventory changed
+project/resolution/2023-12-swingcouver-24,selected inventory changed
+project/resolution/2023-12-westie-gala,selected inventory changed
+project/resolution/2023-12-winter-white-wcs,selected inventory changed
+project/resolution/2024-01-budafest,selected inventory changed
+project/resolution/2024-01-budafest-open-wcs-championships,selected inventory changed
+project/resolution/2024-01-swing-resolution,selected inventory changed
+project/resolution/2024-01-swingcouver,selected inventory changed
+project/resolution/2024-02-euro-dance-festival,selected inventory changed
+project/resolution/2024-02-paris-swing-classic,selected inventory changed
+project/resolution/2024-02-valentine-swing,selected inventory changed
+project/resolution/2024-03-5280-westival,selected inventory changed
+project/resolution/2024-03-west-in-lyon,selected inventory changed
+project/resolution/2024-03-westie-spring-thing,selected inventory changed
+project/resolution/2024-04-city-of-angels-swing,selected inventory changed
+project/resolution/2024-04-city-of-angels-swing-event,selected inventory changed
+project/resolution/2024-04-detonation-dance,selected inventory changed
+project/resolution/2024-04-dutch-open,selected inventory changed
+project/resolution/2024-04-dutch-open-west-coast-swing,selected inventory changed
+project/resolution/2024-04-nordic-wcs-championships,selected inventory changed
+project/resolution/2024-04-slovenian-open,selected inventory changed
+project/resolution/2024-04-slovenian-open-trial-event,selected inventory changed
+project/resolution/2024-04-som-swing-of-music,selected inventory changed
+project/resolution/2024-04-swingin-festival,selected inventory changed
+project/resolution/2024-05-french-open,selected inventory changed
+project/resolution/2024-05-french-open-wcs,selected inventory changed
+project/resolution/2024-05-hungarian-open,selected inventory changed
+project/resolution/2024-05-soswing,selected inventory changed
+project/resolution/2024-05-soswing-convention,selected inventory changed
+project/resolution/2024-05-spring-time-swing,selected inventory changed
+project/resolution/2024-05-spring-time-swing-trial-event,selected inventory changed
+project/resolution/2024-06-bachata-sensual-congress-germany,selected inventory changed
+project/resolution/2024-06-baltic-swing,selected inventory changed
+project/resolution/2024-06-d-town-swing,selected inventory changed
+project/resolution/2024-06-dance-n-play,selected inventory changed
+project/resolution/2024-06-disco-america,selected inventory changed
+project/resolution/2024-06-neverlandswing,selected inventory changed
+project/resolution/2024-07-bend-connection,selected inventory changed
+project/resolution/2024-07-rock-the-barn,selected inventory changed
+project/resolution/2024-07-saunaswing,selected inventory changed
+project/resolution/2024-07-sea-sun-swing-camp,selected inventory changed
+project/resolution/2024-07-the-bend-connection,selected inventory changed
+project/resolution/2024-08-bristol-swing-fiesta,selected inventory changed
+project/resolution/2024-08-german-open,selected inventory changed
+project/resolution/2024-08-rolling-swing,selected inventory changed
+project/resolution/2024-08-swingtime-denver,selected inventory changed
+project/resolution/2024-08-the-german-open-wcs-championships,selected inventory changed
+project/resolution/2024-08-uptown-swing,selected inventory changed
+project/resolution/2024-08-wcs-magyar-kupa,selected inventory changed
+project/resolution/2024-09-aloha-open,selected inventory changed
+project/resolution/2024-09-bavarian-open,selected inventory changed
+project/resolution/2024-09-bavarian-open-west-coast-swing-championships,selected inventory changed
+project/resolution/2024-09-bindaas-bachata-festival,selected inventory changed
+project/resolution/2024-09-finnfest,selected inventory changed
+project/resolution/2024-09-midland-swing-open,selected inventory changed
+project/resolution/2024-09-mooseland-swing,selected inventory changed
+project/resolution/2024-09-retaliation-swing,selected inventory changed
+project/resolution/2024-09-the-aloha-open,selected inventory changed
+project/resolution/2024-09-wcs-party,selected inventory changed
+project/resolution/2024-09-wcsparty,selected inventory changed
+project/resolution/2024-10-augsburg-westie-station,selected inventory changed
+project/resolution/2024-10-bachata-explosion,selected inventory changed
+project/resolution/2024-10-boogie-by-the-bay,selected inventory changed
+project/resolution/2024-10-german-open-championship,selected inventory changed
+project/resolution/2024-10-halloween-swingthing,selected inventory changed
+project/resolution/2024-10-milan-modern-swing,selected inventory changed
+project/resolution/2024-10-scandinavian-open-wcs-snow,selected inventory changed
+project/resolution/2024-10-swingside-invitational,selected inventory changed
+project/resolution/2024-10-warsaw-halloween-swing,selected inventory changed
+project/resolution/2024-10-wcs-festival,selected inventory changed
+project/resolution/2024-10-wcs-festival-dusseldorf,selected inventory changed
+project/resolution/2024-10-westie-s-angels,selected inventory changed
+project/resolution/2024-11-flowstate,selected inventory changed
+project/resolution/2024-11-flowstate-wcs-zouk-festival,selected inventory changed
+project/resolution/2024-11-pure-bachata-winter-festival,selected inventory changed
+project/resolution/2024-11-sea-to-sky,selected inventory changed
+project/resolution/2024-11-sea-to-sky-seattle,selected inventory changed
+project/resolution/2024-11-stockholm-sensusal-festival,selected inventory changed
+project/resolution/2024-11-westie-pink-city,selected inventory changed
+project/resolution/2024-12-berlin-swing-revolution,selected inventory changed
+project/resolution/2024-12-copenhagen-bachata-congress,selected inventory changed
+project/resolution/2024-12-global-grand-prix-swing-dance-championships,selected inventory changed
+project/resolution/2024-12-global-grand-prix-west-coast-swing,selected inventory changed
+project/resolution/2024-12-pure-bachata-role-rotation-weekend-cologne,selected inventory changed
+project/resolution/2024-12-swingvester-25,selected inventory changed
+project/resolution/2024-12-westie-gala,selected inventory changed
+project/resolution/2024-12-winter-white,selected inventory changed
+project/resolution/2024-12-winter-white-wcs,selected inventory changed
+project/resolution/2025-01-austin-swing-dance-championships,selected inventory changed
+project/resolution/2025-01-avignon-city-swing,selected inventory changed
+project/resolution/2025-01-budafest,selected inventory changed
+project/resolution/2025-01-budafest-open-wcs-championships,selected inventory changed
+project/resolution/2025-01-country-couver,selected inventory changed
+project/resolution/2025-01-derby-city-swing,selected inventory changed
+project/resolution/2025-01-freedom-swing-dance-challenge,selected inventory changed
+project/resolution/2025-01-latin-dream-bachata-festival,selected inventory changed
+project/resolution/2025-01-monterey-swing-fest,selected inventory changed
+project/resolution/2025-01-montereyswingfest,selected inventory changed
+project/resolution/2025-01-munich-bachata-fest,selected inventory changed
+project/resolution/2025-01-nj-hustle-congress,selected inventory changed
+project/resolution/2025-01-paris-swing-classic,selected inventory changed
+project/resolution/2025-01-pure-bachata-urban-fusion-festival,selected inventory changed
+project/resolution/2025-01-swing-resolution,selected inventory changed
+project/resolution/2025-01-swingcouver,selected inventory changed
+project/resolution/2025-01-terra-livre-dance-festival-winter-edition,selected inventory changed
+project/resolution/2025-02-bachatation-festival,selected inventory changed
+project/resolution/2025-02-capital-swing,selected inventory changed
+project/resolution/2025-02-capital-swing-dance-convention,selected inventory changed
+project/resolution/2025-02-luxembourg-bachata-family-festival,selected inventory changed
+project/resolution/2025-02-nrw-united-bachata-festival,selected inventory changed
+project/resolution/2025-02-rose-city-swing,selected inventory changed
+project/resolution/2025-02-swing-crush,selected inventory changed
+project/resolution/2025-02-swingtzerland,selected inventory changed
+project/resolution/2025-02-trinity-swing,selected inventory changed
+project/resolution/2025-02-valentine-swing,selected inventory changed
+project/resolution/2025-02-winter-coast-swing,selected inventory changed
+project/resolution/2025-03-5280-westival,selected inventory changed
+project/resolution/2025-03-bachata-geneva-festival-bachata-social-world-cup,selected inventory changed
+project/resolution/2025-03-bindaas-bachata-festival,selected inventory changed
+project/resolution/2025-03-boston-tea-party,selected inventory changed
+project/resolution/2025-03-bto-open,selected inventory changed
+project/resolution/2025-03-by-town-open-bto,selected inventory changed
+project/resolution/2025-03-dutch-open,selected inventory changed
+project/resolution/2025-03-dutch-open-west-coast-swing,selected inventory changed
+project/resolution/2025-03-euro-dance-festival,selected inventory changed
+project/resolution/2025-03-king-swing,selected inventory changed
+project/resolution/2025-03-novice-invitational,selected inventory changed
+project/resolution/2025-03-the-boston-tea-party,selected inventory changed
+project/resolution/2025-03-uk-wcs-championships,selected inventory changed
+project/resolution/2025-03-uk-west-coast-swing-championships,selected inventory changed
+project/resolution/2025-03-west-in-lyon,selected inventory changed
+project/resolution/2025-03-westie-spring-thing,selected inventory changed
+project/resolution/2025-04-bachata-festival-germany,selected inventory changed
+project/resolution/2025-04-city-of-angels,selected inventory changed
+project/resolution/2025-04-detonation-dance,selected inventory changed
+project/resolution/2025-04-easter-swing,selected inventory changed
+project/resolution/2025-04-slovenian-open,selected inventory changed
+project/resolution/2025-04-spring-time-swing,selected inventory changed
+project/resolution/2025-04-swingin-festival,selected inventory changed
+project/resolution/2025-04-swingover,selected inventory changed
+project/resolution/2025-04-tulsa-spring-swing,selected inventory changed
+project/resolution/2025-04-westy-nantes,selected inventory changed
+project/resolution/2025-05-bachata-sphere-weekend-paris,selected inventory changed
+project/resolution/2025-05-beemad,selected inventory changed
+project/resolution/2025-05-dance-jam-jack-jill-weekend,selected inventory changed
+project/resolution/2025-05-festival-city-swing-edinburgh,selected inventory changed
+project/resolution/2025-05-french-open,selected inventory changed
+project/resolution/2025-05-gndc,selected inventory changed
+project/resolution/2025-05-hungarian-open,selected inventory changed
+project/resolution/2025-05-med-in-swing,selected inventory changed
+project/resolution/2025-05-n-xt-level-swing,selected inventory changed
+project/resolution/2025-05-nanaimo-dance-fusion,selected inventory changed
+project/resolution/2025-05-nordic-wcs-championships,selected inventory changed
+project/resolution/2025-05-pure-bachata-summer-festival-bachata-world-cup-geneva-qualifiers-event-germany,selected inventory changed
+project/resolution/2025-05-som-swing-of-music,selected inventory changed
+project/resolution/2025-05-soswing,selected inventory changed
+project/resolution/2025-05-soswing-convention,selected inventory changed
+project/resolution/2025-05-swing-of-music,selected inventory changed
+project/resolution/2025-05-swingin-into-spring,selected inventory changed
+project/resolution/2025-05-usa-grand-national-dance-championships,selected inventory changed
+project/resolution/2025-05-westie-weekend,selected inventory changed
+project/resolution/2025-06-bachata-beach-festival,selected inventory changed
+project/resolution/2025-06-bachata-sensual-congress-germany,selected inventory changed
+project/resolution/2025-06-baltic-swing,selected inventory changed
+project/resolution/2025-06-barock-swing-ludwigsburg,selected inventory changed
+project/resolution/2025-06-d-town-swing,selected inventory changed
+project/resolution/2025-06-d-townswing,selected inventory changed
+project/resolution/2025-06-dance-n-play,selected inventory changed
+project/resolution/2025-06-festival-city-swing,selected inventory changed
+project/resolution/2025-06-french-connection,selected inventory changed
+project/resolution/2025-06-french-connection-wcs,selected inventory changed
+project/resolution/2025-06-french-open-wcs,selected inventory changed
+project/resolution/2025-06-hembsy-chill-silc-competition,selected inventory changed
+project/resolution/2025-06-jack-jill-o-rama,selected inventory changed
+project/resolution/2025-06-liberty-swing,selected inventory changed
+project/resolution/2025-06-liberty-swing-dance-championships,selected inventory changed
+project/resolution/2025-06-michigan-classic,selected inventory changed
+project/resolution/2025-06-neverland-swing,selected inventory changed
+project/resolution/2025-06-neverlandswing,selected inventory changed
+project/resolution/2025-06-nordic-bachata-congress,selected inventory changed
+project/resolution/2025-06-orange-blossom,selected inventory changed
+project/resolution/2025-06-orange-blossom-dance-festival,selected inventory changed
+project/resolution/2025-06-terra-livre-dance-festival-summer-edition,selected inventory changed
+project/resolution/2025-07-big-apple-cdf,selected inventory changed
+project/resolution/2025-07-big-apple-dance-festival,selected inventory changed
+project/resolution/2025-07-dance-mardi-gras,selected inventory changed
+project/resolution/2025-07-mediterranean-open,selected inventory changed
+project/resolution/2025-07-mediterranean-open-wcs,selected inventory changed
+project/resolution/2025-07-midwest-westie-fest,selected inventory changed
+project/resolution/2025-07-phoenix-of-july,selected inventory changed
+project/resolution/2025-07-rock-the-barn,selected inventory changed
+project/resolution/2025-07-saunaswing,selected inventory changed
+project/resolution/2025-07-warsaw-summer-nights-westival,selected inventory changed
+project/resolution/2025-07-wild-wild-westie,selected inventory changed
+project/resolution/2025-08-arizona-dance-classic,selected inventory changed
+project/resolution/2025-08-bristol-swing-fiesta,selected inventory changed
+project/resolution/2025-08-german-open,selected inventory changed
+project/resolution/2025-08-german-open-west-coast-swing,selected inventory changed
+project/resolution/2025-08-grand-party-sofia,selected inventory changed
+project/resolution/2025-08-grand-party-sofia-gps,selected inventory changed
+project/resolution/2025-08-lisbon-westie-fest,selected inventory changed
+project/resolution/2025-08-ne-dance-festival,selected inventory changed
+project/resolution/2025-08-new-england-dance-festival,selected inventory changed
+project/resolution/2025-08-rolling-swing,selected inventory changed
+project/resolution/2025-08-summer-hummer,selected inventory changed
+project/resolution/2025-08-swing-fling,selected inventory changed
+project/resolution/2025-08-swingtacular,selected inventory changed
+project/resolution/2025-08-swingtacular-the-galactic-open,selected inventory changed
+project/resolution/2025-08-swingtime,selected inventory changed
+project/resolution/2025-08-swingtime-denver,selected inventory changed
+project/resolution/2025-08-the-bend-connection,selected inventory changed
+project/resolution/2025-08-uptown-swing,selected inventory changed
+project/resolution/2025-08-wcs-magyar-kupa,selected inventory changed
+project/resolution/2025-09-bachata-sensual-chicago,selected inventory changed
+project/resolution/2025-09-bavarian-open,selected inventory changed
+project/resolution/2025-09-bavarian-open-west-coast-swing-championships,selected inventory changed
+project/resolution/2025-09-extravadanza-bachata-congress,selected inventory changed
+project/resolution/2025-09-finnfest,selected inventory changed
+project/resolution/2025-09-midland-swing-open,selected inventory changed
+project/resolution/2025-09-mooseland-swing,selected inventory changed
+project/resolution/2025-09-philly-swing-classic,selected inventory changed
+project/resolution/2025-09-philly-swing-dance-classic,selected inventory changed
+project/resolution/2025-09-retaliation-swing,selected inventory changed
+project/resolution/2025-09-trilogy-swing,selected inventory changed
+project/resolution/2025-09-wcs-party,selected inventory changed
+project/resolution/2025-09-wcsparty,selected inventory changed
+project/resolution/2025-10-aloha-open,selected inventory changed
+project/resolution/2025-10-atlanta-swing-classic,selected inventory changed
+project/resolution/2025-10-augsburg-westie-station,selected inventory changed
+project/resolution/2025-10-bachata-zouk-royals,selected inventory changed
+project/resolution/2025-10-boogie-by-the-bay,selected inventory changed
+project/resolution/2025-10-halloween-swingthing,selected inventory changed
+project/resolution/2025-10-milan-modern-swing,selected inventory changed
+project/resolution/2025-10-montreal-westie-fest,selected inventory changed
+project/resolution/2025-10-norwegian-open,selected inventory changed
+project/resolution/2025-10-norwegian-open-wcs,selected inventory changed
+project/resolution/2025-10-sass,selected inventory changed
+project/resolution/2025-10-sass-spooky-albany-swing-spectacular,selected inventory changed
+project/resolution/2025-10-scandinavian-open-snow,selected inventory changed
+project/resolution/2025-10-swing-city-chicago,selected inventory changed
+project/resolution/2025-10-swingside-invitational,selected inventory changed
+project/resolution/2025-10-swustlicious,selected inventory changed
+project/resolution/2025-10-the-aloha-open,selected inventory changed
+project/resolution/2025-10-warsaw-halloween-swing,selected inventory changed
+project/resolution/2025-10-wcs-festival,selected inventory changed
+project/resolution/2025-10-wcs-festival-dusseldorf,selected inventory changed
+project/resolution/2025-11-autumn-swing-challenge,selected inventory changed
+project/resolution/2025-11-ceroc-champs,selected inventory changed
+project/resolution/2025-11-dc-swing-experience,selected inventory changed
+project/resolution/2025-11-dc-swing-experience-dcsx,selected inventory changed
+project/resolution/2025-11-flowstate,selected inventory changed
+project/resolution/2025-11-flowstate-west-coast-swing-zouk-festival,selected inventory changed
+project/resolution/2025-11-midnight-madness,selected inventory changed
+project/resolution/2025-11-midnight-madness-wcs,selected inventory changed
+project/resolution/2025-11-northeast-swing-clasic,selected inventory changed
+project/resolution/2025-11-northeast-swing-classic,selected inventory changed
+project/resolution/2025-11-pure-bachata-winter-festival,selected inventory changed
+project/resolution/2025-11-rocket-city-swing,selected inventory changed
+project/resolution/2025-11-scandinavian-open-wcs-snow,selected inventory changed
+project/resolution/2025-11-the-open,selected inventory changed
+project/resolution/2025-11-the-open-world-swing-dance-championships,selected inventory changed
+project/resolution/2025-11-westie-pink-city,selected inventory changed
+project/resolution/2025-11-westie-s-angels,selected inventory changed
+project/resolution/2025-12-bachata-beyond-the-enchanted-realm-of-rhythm,selected inventory changed
+project/resolution/2025-12-berlin-swing-revolution,selected inventory changed
+project/resolution/2025-12-global-grand-prix-wcs,selected inventory changed
+project/resolution/2025-12-global-grand-prix-west-coast-swing-championships,selected inventory changed
+project/resolution/2025-12-new-year-s-swing-fling,selected inventory changed
+project/resolution/2025-12-santa-swing,selected inventory changed
+project/resolution/2025-12-swingle-bell-rock,selected inventory changed
+project/resolution/2025-12-swingvester-26-wsdc,selected inventory changed
+project/resolution/2025-12-westie-gala,selected inventory changed
+project/resolution/2025-12-winter-white,selected inventory changed
+project/resolution/2025-12-winter-white-west-coast-swing,selected inventory changed
+project/resolution/2026-01-austin-swing-dance-championships,selected inventory changed
+project/resolution/2026-01-avignon-city-swing,selected inventory changed
+project/resolution/2026-01-bachazouk-bachata-festival,selected inventory changed
+project/resolution/2026-01-big-3-festival-hamburg-bachata-jack-jill,selected inventory changed
+project/resolution/2026-01-big-3-festival-hamburg-salsa-jack-jill,selected inventory changed
+project/resolution/2026-01-budafest,selected inventory changed
+project/resolution/2026-01-budafest-open-wcs-championships,selected inventory changed
+project/resolution/2026-01-countdown-swing-boston,selected inventory changed
+project/resolution/2026-01-derby-city-swing,selected inventory changed
+project/resolution/2026-01-floorplay-swing-vacation,selected inventory changed
+project/resolution/2026-01-freedom-swing-dance-challenge,selected inventory changed
+project/resolution/2026-01-latin-dreams,selected inventory changed
+project/resolution/2026-01-monterey-swing-fest,selected inventory changed
+project/resolution/2026-01-nj-hustle-congress,selected inventory changed
+project/resolution/2026-01-paris-swing-classic,selected inventory changed
+project/resolution/2026-01-pure-bachata-role-rotation-weekend-cologne,selected inventory changed
+project/resolution/2026-01-spotlight-new-year-s-celebration,selected inventory changed
+project/resolution/2026-01-swing-resolution,selected inventory changed
+project/resolution/2026-01-swingcouver,selected inventory changed
+project/resolution/2026-01-swingvester,selected inventory changed
+project/resolution/2026-01-ucwdc-country-dance-world-championships,selected inventory changed
+project/resolution/2026-02-arousa-westie-fest,selected inventory changed
+project/resolution/2026-02-capital-swing,selected inventory changed
+project/resolution/2026-02-capital-swing-convention,selected inventory changed
+project/resolution/2026-02-charlotte-westiefest,selected inventory changed
+project/resolution/2026-02-euro-dance-festival,selected inventory changed
+project/resolution/2026-02-munich-bachata-fest,selected inventory changed
+project/resolution/2026-02-prague-alchemy-swing,selected inventory changed
+project/resolution/2026-02-rose-city-swing,selected inventory changed
+project/resolution/2026-02-swing-crush,selected inventory changed
+project/resolution/2026-02-swingtzerland,selected inventory changed
+project/resolution/2026-02-trinity-swing,selected inventory changed
+project/resolution/2026-02-valentine-swing,selected inventory changed
+project/resolution/2026-02-waterloo-ontario-open-west-coast-swing-championships,selected inventory changed
+project/resolution/2026-02-winter-coast-swing,selected inventory changed
+project/resolution/2026-03-5280-westival,selected inventory changed
+project/resolution/2026-03-all-star-swingjam,selected inventory changed
+project/resolution/2026-03-boston-tea-party,selected inventory changed
+project/resolution/2026-03-dutch-open,selected inventory changed
+project/resolution/2026-03-dutch-open-west-coast-swing,selected inventory changed
+project/resolution/2026-03-h-town-throw-down,selected inventory changed
+project/resolution/2026-03-high-desert-dance-classic,selected inventory changed
+project/resolution/2026-03-king-swing,selected inventory changed
+project/resolution/2026-03-madjam,selected inventory changed
+project/resolution/2026-03-madjam-mid-atlantic-dance-jam,selected inventory changed
+project/resolution/2026-03-new-york-flow-festival,selected inventory changed
+project/resolution/2026-03-the-boston-tea-party,selected inventory changed
+project/resolution/2026-03-the-chicago-classic,selected inventory changed
+project/resolution/2026-03-uk-west-coast-swing-championships,selected inventory changed
+project/resolution/2026-03-west-in-lyon,selected inventory changed
+project/resolution/2026-03-westie-spring-thing,selected inventory changed
+project/resolution/2026-04-asia-wcs-open,selected inventory changed
+project/resolution/2026-04-calgary-dance-stampede,selected inventory changed
+project/resolution/2026-04-city-of-angels-wcs,selected inventory changed
+project/resolution/2026-04-detonation-dance,selected inventory changed
+project/resolution/2026-04-easter-swing,selected inventory changed
+project/resolution/2026-04-korean-open,selected inventory changed
+project/resolution/2026-04-korean-open-wcs-championships,selected inventory changed
+project/resolution/2026-04-lyon-bachata-festival,selected inventory changed
+project/resolution/2026-04-nordic-wcs-championships,selected inventory changed
+project/resolution/2026-04-slovenian-open,selected inventory changed
+project/resolution/2026-04-spring-time-swing,selected inventory changed
+project/resolution/2026-04-swing-in-bloom,selected inventory changed
+project/resolution/2026-04-swing-in-capital,selected inventory changed
+project/resolution/2026-04-swingin-festival,selected inventory changed
+project/resolution/2026-04-swingover,selected inventory changed
+project/resolution/2026-04-tulsa-spring-swing,selected inventory changed
+project/resolution/2026-04-westy-nantes,selected inventory changed
+project/resolution/2026-05-beemad,selected inventory changed
+project/resolution/2026-05-festival-city-swing-edinburgh,selected inventory changed
+project/resolution/2026-05-french-open,selected inventory changed
+project/resolution/2026-05-french-open-wcs,selected inventory changed
+project/resolution/2026-05-gateway-swing-classic,selected inventory changed
+project/resolution/2026-05-gndc,selected inventory changed
+project/resolution/2026-05-hungarian-open,selected inventory changed
+project/resolution/2026-05-med-in-swing,selected inventory changed
+project/resolution/2026-05-michigan-classic,selected inventory changed
+project/resolution/2026-05-nanaimo-dance-fusion,selected inventory changed
+project/resolution/2026-05-som-swing-of-music,selected inventory changed
+project/resolution/2026-05-soswing,selected inventory changed
+project/resolution/2026-05-soswing-convention,selected inventory changed
+project/resolution/2026-05-swing-of-music,selected inventory changed
+project/resolution/2026-05-swingin-into-spring,selected inventory changed
+project/resolution/2026-05-usa-grand-national-dance-championships,selected inventory changed
+project/resolution/2026-05-westie-weekend,selected inventory changed
+project/resolution/2026-06-bachata-beach-festival,selected inventory changed
+project/resolution/2026-06-baltic-swing,selected inventory changed
+project/resolution/2026-06-baroqueswing,selected inventory changed
+project/resolution/2026-06-baroqueswing-ludwigsburg,selected inventory changed
+project/resolution/2026-06-d-town-swing,selected inventory changed
+project/resolution/2026-06-d-townswing,selected inventory changed
+project/resolution/2026-06-disco-america,selected inventory changed
+project/resolution/2026-06-festival-city-swing,selected inventory changed
+project/resolution/2026-06-hembsy-chill-silc-competition,selected inventory changed
+project/resolution/2026-06-jack-jill-o-rama,selected inventory changed
+project/resolution/2026-06-liberty-swing,selected inventory changed
+project/resolution/2026-06-liberty-swing-dance-championships,selected inventory changed
+project/resolution/2026-06-milan-swing-vibes,selected inventory changed
+project/resolution/2026-06-neverland-swing,selected inventory changed
+project/resolution/2026-06-neverlandswing-dutch-swing-championships,selected inventory changed
+project/resolution/2026-06-orange-blossom,selected inventory changed
+project/resolution/2026-06-orange-blossom-dance-festival,selected inventory changed
+project/resolution/2026-06-swingapalooza,selected inventory changed
+project/resolution/2026-07-big-apple-dance-festival,selected inventory changed
+project/resolution/2026-07-carolina-summer-swing,selected inventory changed
+project/resolution/2026-07-florida-dance-magic,selected inventory changed
+project/resolution/2026-07-french-connection,selected inventory changed
+project/resolution/2026-07-french-connection-wcs,selected inventory changed
+project/resolution/2026-07-infinite-swing,selected inventory changed
+project/resolution/2026-07-infinite-swing-munich,selected inventory changed
+project/resolution/2026-07-mediterranean-open,selected inventory changed
+project/resolution/2026-07-mediterranean-open-wcs,selected inventory changed
+project/resolution/2026-07-midwest-westie-fest,selected inventory changed
+project/resolution/2026-07-my-swing,selected inventory changed
+project/resolution/2026-07-phoenix-of-july,selected inventory changed
+project/resolution/2026-07-rock-the-barn,selected inventory changed
+project/resolution/2026-07-saunaswing,selected inventory changed
+project/resolution/2026-07-sea-sun-swing-camp,selected inventory changed
+project/resolution/2026-07-swinglab-berlin,selected inventory changed
+project/resolution/2026-07-warsaw-summer-nights-westival,selected inventory changed
+project/resolution/2026-07-wild-wild-westie,selected inventory changed
+project/resolution/2026-08-arizona-dance-classic,selected inventory changed
+project/resolution/2026-08-bristol-swing-fiesta,selected inventory changed
+project/resolution/2026-08-desert-city-swing,selected inventory changed
+project/resolution/2026-08-german-open,selected inventory changed
+project/resolution/2026-08-german-open-wcs,selected inventory changed
+project/resolution/2026-08-grand-party-sofia,selected inventory changed
+project/resolution/2026-08-grand-party-sofia-gps,selected inventory changed
+project/resolution/2026-08-lisbon-westie-fest,selected inventory changed
+project/resolution/2026-08-manneken-swing,selected inventory changed
+project/resolution/2026-08-rolling-swing,selected inventory changed
+project/resolution/2026-08-sea-sun-and-swing,selected inventory changed
+project/resolution/2026-08-summer-hummer,selected inventory changed
+project/resolution/2026-08-swing-creation-hamburg,selected inventory changed
+project/resolution/2026-08-swing-fling,selected inventory changed
+project/resolution/2026-08-swingtacular,selected inventory changed
+project/resolution/2026-08-swingtacular-the-galactic-open,selected inventory changed
+project/resolution/2026-08-the-bend-connection,selected inventory changed
+project/resolution/2026-08-uptown-swing,selected inventory changed
+project/resolution/2026-08-westie-joy,selected inventory changed
+project/resolution/2026-09-aloha-open,selected inventory changed
+project/resolution/2026-09-bavarian-open,selected inventory changed
+project/resolution/2026-09-bavarian-open-west-coast-swing-championships,selected inventory changed
+project/resolution/2026-09-calgary-town-open,selected inventory changed
+project/resolution/2026-09-finnfest,selected inventory changed
+project/resolution/2026-09-global-grand-prix-wcs,selected inventory changed
+project/resolution/2026-09-global-grand-prix-west-coast-swing-championships-wsdc-409,selected inventory changed
+project/resolution/2026-09-midland-swing-open,selected inventory changed
+project/resolution/2026-09-mooseland-swing,selected inventory changed
+project/resolution/2026-09-philly-swing-classic,selected inventory changed
+project/resolution/2026-09-retaliation-swing,selected inventory changed
+project/resolution/2026-09-south-bay-dance-fling,selected inventory changed
+project/resolution/2026-09-swingtime,selected inventory changed
+project/resolution/2026-09-swingtime-denver,selected inventory changed
+project/resolution/2026-09-the-aloha-open,selected inventory changed
+project/resolution/2026-09-wcs-party-in-vienna,selected inventory changed
+project/resolution/2026-09-wcsparty,selected inventory changed
+project/resolution/2026-10-atlanta-swing-classic,selected inventory changed
+project/resolution/2026-10-augsburg-westie-station,selected inventory changed
+project/resolution/2026-10-boogie-by-the-bay,selected inventory changed
+project/resolution/2026-10-halloween-swingthing,selected inventory changed
+project/resolution/2026-10-norwegian-open,selected inventory changed
+project/resolution/2026-10-norwegian-open-wcs,selected inventory changed
+project/resolution/2026-10-paradise-dance-festival,selected inventory changed
+project/resolution/2026-10-river-swing-nights,selected inventory changed
+project/resolution/2026-10-river-swing-nights-wsdc-trial-event,selected inventory changed
+project/resolution/2026-10-sass,selected inventory changed
+project/resolution/2026-10-sass-spooky-albany-swing-spectacular,selected inventory changed
+project/resolution/2026-10-swingside-invitational,selected inventory changed
+project/resolution/2026-10-wcs-festival-dusseldorf,selected inventory changed
+project/resolution/2026-10-westie-harbor,selected inventory changed
+project/year/2022,selected inventory changed
+project/year/2023,selected inventory changed
+project/year/2024,selected inventory changed
+project/year/2025,selected inventory changed
+project/year/2026,coverage listed-only counts and timestamps changed; selected inventory changed

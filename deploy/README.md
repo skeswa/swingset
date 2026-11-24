@@ -56,6 +56,12 @@ credential. Every SQL client still authenticates with SCRAM. Confirm denial
 from a non-loopback address as well as a successful SSH tunnel, then repeat
 both checks after recreation.
 
+The Stage 2 Compose relay binds its public rehearsal network policy read-only
+and uses no elapsed stream cutoff. The attended lifecycle proof waits for the
+exact native incarnation and reports stopped, paused or OOM services. Explicit
+probe timeouts still distinguish allowed and denied routes. R2 waits are
+untimed only on a connection with admitted Stage 2 workload authority.
+
 ## Keep the administrator outside the application
 
 Build `Dockerfile.operator` from the repository root. Its pinned tools install

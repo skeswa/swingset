@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 from types import MappingProxyType, SimpleNamespace
 
+import pytest
 from postgres_statements import assert_integrity
 from test_h15_acceptance import drain_project, pointers
 from test_h15_acceptance import source_fixture as source_fixture
@@ -625,7 +626,7 @@ def test_the_series_rule_needs_the_inventory_to_have_attached_the_source(tmp_pat
         ]
 
 
-def _aloha_registry(conn, *months):
+def _aloha_registry(conn, *months, names_by_month=None):
     """Dancer 1's registry page reporting The Aloha Open (wsdc-355) in each month."""
     from swingset.model.observations import encode_payload
     from swingset.project.registry import project_dancer
@@ -640,7 +641,16 @@ def _aloha_registry(conn, *months):
         last_name="D",
         primary_role_raw="L",
         placements=tuple(
-            RegistryPlacement("leader", "NOV", "355", "The Aloha Open", month, "1", 1, "wcs")
+            RegistryPlacement(
+                "leader",
+                "NOV",
+                "355",
+                (names_by_month or {}).get(month, "The Aloha Open"),
+                month,
+                "1",
+                1,
+                "wcs",
+            )
             for month in months
         ),
     )
@@ -663,6 +673,31 @@ def _aloha_registry(conn, *months):
         run_id="test",
         projected_at=NOW,
     )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_inventory_series_name_uses_latest_month_when_placement_order_ties(tmp_path, reverse):
+    from swingset.project.history import prepare_inventory
+
+    months = ("October 2025", "November 2025")
+    with open_database(tmp_path, lock=False) as db, db.transaction() as conn:
+        conn.execute(
+            "INSERT INTO runs (run_id, started_at, dry_run) VALUES ('test', %s, 0)", (NOW,)
+        )
+        _aloha_registry(
+            conn,
+            *(months[::-1] if reverse else months),
+            names_by_month={"November 2025": "Aloha Open November"},
+        )
+        assert _rows(
+            conn,
+            "SELECT COUNT(*) AS placements, COUNT(DISTINCT (last_seen_at, snapshot_id)) AS sort_keys "
+            "FROM registry_placements WHERE series_id = 'wsdc-355'",
+        ) == [(2, 1)]
+        prepare_inventory(conn, now=NOW, run_id="test")
+        assert _rows(conn, "SELECT name FROM series WHERE series_id = 'wsdc-355'") == [
+            ("Aloha Open November",)
+        ]
 
 
 def test_a_listing_seen_before_its_registry_occurrence_joins_the_calendar_edition(tmp_path):

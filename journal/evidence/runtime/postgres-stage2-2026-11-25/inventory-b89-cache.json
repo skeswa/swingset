@@ -1,0 +1,49 @@
+{
+  "archive_bytes": 249149440,
+  "archive_sha256": "031da6c0ec9fc5f16393a57731801d242ea030146adbcc940d5ddc24d85df334",
+  "cache_review": {
+    "accepted": true,
+    "action_review_sha256": "1f4353b624b4db22ba8b0e0bc77ed465bcaee4c5ec336b38ed81c05ac4b1a9d3",
+    "activation_permitted": false,
+    "archive": "031da6c0ec9fc5f16393a57731801d242ea030146adbcc940d5ddc24d85df334",
+    "cache_effect_sha256": "e980da40b3e1c68d3fe8cb39d356e56c413d84c6578d7a38ece1342e8050efc9",
+    "database_calls": 0,
+    "independent": true,
+    "independent_readback_sha256": "76905970d6e36c912220b1a7e2f46703ccfd73a880232a4e7dedde257aafe46d",
+    "observations": {
+      "config": "sha256:f3e70ab8fca1c9f3b249b2995a4283af7a7cfe361fc4cb1917e2ffee54114416",
+      "id": "sha256:f3e70ab8fca1c9f3b249b2995a4283af7a7cfe361fc4cb1917e2ffee54114416",
+      "layer_count": 15,
+      "manifest": "sha256:318486946d078dce0029664249f299c1d70486c0f8b4769bd535df36eef39eb6",
+      "mode": "after",
+      "ordered_rootfs_equal": true,
+      "other_images_containers_volumes_unchanged": true,
+      "rootfs_sha256": "da2d64995f586f63520f34e4100f98fe750ac0b9467c3e84ca85c3cce598b352",
+      "runtime_config_equal": true,
+      "started_containers": 0,
+      "tag": "swingset-stage2-inventory-v2:b89eaed1-amd64-recipe-scope",
+      "utc": 1795574221.0204775
+    },
+    "provider_calls": 0,
+    "reviewer": "attendance_reviewer",
+    "verdict": "ACCEPT_EXACT_PROVISIONAL_INACTIVE_OCI_CACHE_TERMINAL"
+  },
+  "cache_review_sha256": "75eb769ea0c7beda433e0566ff8e33ff69739a5555d2d9624c63f37b34cca8c4",
+  "complement_test_admission_sha256": "ce318c4e6d9c77850641a2f3af6c9902113f014d21d95540fab6e6eeb7c61f82",
+  "fixture_log_sha256": "dde78f40b3e180fb78a077adeba545d056d941ced6858c3c840b838ecb16870c",
+  "graph_accepted": false,
+  "ingress_review_sha256": "6efb9ebd63fc76e9b7667bbab7e90410df28f4efccb0fd3d3daeed2cd047bdd7",
+  "local_native_rekey_fixture_seconds": 5.52,
+  "new_build_input": "ba10aae1734c929db79e4b96b498feace57deed76cf0b54e193ca4c0a4303572",
+  "production_deployment": false,
+  "publication": false,
+  "scoped_recipe_manifests_changed": 31,
+  "semantic_changes": [
+    "recipe/code/build"
+  ],
+  "semantic_impact_sha256": "1ae79fc7b55928671f708204b60fd2be658511fab3f37b8d136a4edca83a2df2",
+  "source_release_sha256": "aec668912f24a2a9a3defc2d26cfa692f9e0bafce7092671f1f61c0297caf900",
+  "source_revision": "source-sha256:b89eaed1a1eccf9ca3267a038ec2e1a96bc0c5335b069749bd80173a8d465869",
+  "suite_accepted": false,
+  "timing_admission_sha256": "6c1399b8af7c1b14ed4f7afa77c6b5bc5fc6f5670f3ef6d586cee98cd535724f"
+}

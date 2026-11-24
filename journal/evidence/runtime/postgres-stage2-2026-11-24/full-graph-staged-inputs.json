@@ -1,0 +1,63 @@
+{
+  "operation": "Stage the full verifier inputs and correct six public deployment file modes",
+  "observed_at": "2026-11-24T17:57:54.216094+00:00",
+  "preparation_helper": "ad831dc4101077badf993cdc2f031b6524a424c8ea4f71877c75878d1a425dc8",
+  "preparation_exit": 0,
+  "outcome": "ACCEPT_COMPLETED_PREPARATION_PARTIAL_ONLY",
+  "input_bundles": [
+    "b7ba5e0803a0cd9238e6d70e69cb2a85d6ec5dfe31557bb156f900e46758e0ab",
+    "bcfe0a1242bda8ae21e66277e4b20888f4ef0e88034b6dd0dbe290dbfb0d8cfa",
+    "c107f5aa879b4b2b78603a38edb6b5505aec2bbecf7f0c4bab2fbab08dd0aab3"
+  ],
+  "input_files": 1689,
+  "input_bytes": 69548306,
+  "initial_failure": "Sealing created the six public files with mode 0400 under umask 077. The host reader stopped before creating the graph container.",
+  "public_file_digests": {
+    "host/bound_mounts.py": {
+      "bytes": 9228,
+      "sha256": "977cb5457df023999a5611eb6c0819eeaed69b9b42a3207e72a7acb8903e1a06"
+    },
+    "host/swingset/__init__.py": {
+      "bytes": 89,
+      "sha256": "a60471de8e273f2f139530728aa45655cdc788f864b2351cfee80b14c0d0613e"
+    },
+    "host/swingset/deploy/__init__.py": {
+      "bytes": 78,
+      "sha256": "4e19847ce85cfafb4fcbd0edcb4559f608500dcede323cde59ff0d1f94402d2c"
+    },
+    "host/swingset/deploy/import_job.py": {
+      "bytes": 19235,
+      "sha256": "abf6d03594034b93b15d20cf350203ee25feab3e637ec3bd2b58fc6f0c94c614"
+    },
+    "host/swingset/deploy/verification_job.py": {
+      "bytes": 28392,
+      "sha256": "58c4b48fd7e62ef45cd4324d0533614d69535946d41dd6aad773b7f90a6b86fc"
+    },
+    "rehearsal/rehearsal-settings.json": {
+      "bytes": 826,
+      "sha256": "0b6a3f7733bff91fe266de417e330cd8e7dc22ea02f2df4c1b1cb8857b5d1fa5"
+    }
+  },
+  "mode_repair": {
+    "helper": "ac581eb501298621b540fd9eededea328431ef6be9d608732a54534b4c036a5d",
+    "exit": 0,
+    "before": "0400",
+    "after": "0444",
+    "content_digests_and_inode_preserved": true,
+    "credential_files_accessed": false,
+    "database_connections": 0,
+    "public_mode_repairs": 6
+  },
+  "opened_connections": 0,
+  "graph_started": false,
+  "checksums": {
+    "preparation-partial.json": "ab298c72da57d90823fa031d50b865f3a552481542ecf53e74eb93e9a4ee6f8a",
+    "preparation-partial-independent-review.json": "2101785cc0362ced01d66cf49d3a8d20e8c809ccaa8e55f2afb05a47447fdffc",
+    "seed-manifests.json": "39d29459edecbb9e8f70fe62bd4db9fb9fd08d2e44e91e82326070ec89945aa5",
+    "staged-manifests.json": "38c59ba070dab5efa0246ff62d0cafd6a97470b849034989a435b55fad9be830",
+    "six-public-files.json": "b234db61c67e9365311f6e7b79ed163f9e9307a1c59c82bf2d72f3dab0b397f3",
+    "c259-remaining-subject-v2.json": "8da64df93cbb9758152230e6c6e7e522f4246d25ca2904fa913e0df422984ea7",
+    "mode-apply-review.json": "42e1722c7b64eb7f19085ed3ea69df25e5f21b64fba67e1301e2cf1ffcefe90d",
+    "repair-applied/result.json": "3cd3766693e97d05036dfd119f8bd33b5ba21a3e98f39c82023b48ad4c3df8be"
+  }
+}

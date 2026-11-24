@@ -1,0 +1,29 @@
+{
+  "operation": "Remove one exited H82 hold installer by exact ID",
+  "at": "2026-11-25T00:55:48.840304+00:00",
+  "command": [
+    "docker",
+    "rm",
+    "653271c777fd711d108bbfc2fb199b5c767696c41ffcb24c9039aff129e2fafe"
+  ],
+  "exit_code": 0,
+  "retired_count": 1,
+  "capacity_before": 939,
+  "capacity_after": 1294,
+  "status_limit_bytes": 262144,
+  "required_free_bytes": 965,
+  "source_bytes": 38409934515,
+  "source_sessions": 0,
+  "other_containers_volumes_images_unchanged": true,
+  "first_attempt": {
+    "effect": false,
+    "reason": "Preservation comparison used different local array representations."
+  },
+  "review_sha256": "80bf45232ccc486413960384fd362f010d497deb0a2b474220b673f066c99988",
+  "proofs": {
+    "h82-effect-v2.json": "2ab189e5483f282b74475159b6192322fd1da0a74927717a732da43dd3705d45",
+    "idle-after-accepted-input.json": "42f640e605bb42209840015c9f53b7066a3e5293f81b33b155faad395265c481",
+    "h82-idle-retirement-v2-independent-review.json": "6228a0b38add6e7b7e1aa75bcb4c607793a716f2e64990994fb6c2f8e0c61eaf",
+    "idle-reconciled.json": "fe8a91e036bec11ffce72d455cae4dae555093f982fe4dd83739a8a4fce1e0db"
+  }
+}

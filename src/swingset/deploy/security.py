@@ -296,14 +296,24 @@ def authorize(identifier: str, policy: dict[str, Any], directory: Path) -> dict[
     return value
 
 
+class AuthorizationPending(RuntimeError):
+    """The guardian has not published a grant for this worker yet."""
+
+    def __init__(self, deployment: str):
+        super().__init__("worker is waiting for host network authorization")
+        self.deployment = deployment
+
+
 def require_authorization(policy_path: Path, directory: Path) -> dict[str, Any]:
     policy = load(policy_path)
     hostname = os.environ.get("HOSTNAME", "")
     if not re.fullmatch(r"[0-9a-f]{12,64}", hostname):
         raise RuntimeError("worker hostname is not its container identity")
     found = list(directory.glob(hostname + "*.json"))
+    if not found:
+        raise AuthorizationPending(policy["deployment"])
     if len(found) != 1:
-        raise RuntimeError("worker is waiting for host network authorization")
+        raise RuntimeError("ambiguous worker network authorization")
     value = json.loads(found[0].read_text())
     if (
         not value["container_id"].startswith(hostname)

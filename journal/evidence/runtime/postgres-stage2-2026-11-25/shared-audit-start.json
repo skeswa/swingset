@@ -1,0 +1,28 @@
+{
+  "operation": "Start the repeatable-read audit of all 141 imported tables",
+  "at": "2026-11-25T01:02:01.295945236Z",
+  "command": "Guarded operator, stock typed Postgres row reader, one read-only transaction",
+  "actor": "2c5b564acc0f9b6e4fc202b39a31ac225b57165588cf0a3d24e9067b7f7eb0b0",
+  "runtime": "sha256:524991480e371864d74e8a187e35ee8e9b06c812213977e4284a820c012c28b9",
+  "pid": 59527,
+  "identity": {
+    "database": "swingset_dryrun",
+    "database_id": "9bccc2d4-73b4-4ef3-894d-861213ef9831",
+    "elapsed_work_transaction_timeout": 0,
+    "migration_sha256": "f3ff9118fc0c0ac721e24336208397318fbca72773fc9939099422a9749d3c68",
+    "native_schema": 38,
+    "oid": 16398,
+    "source_schema": 37,
+    "transaction": "repeatable read read only",
+    "worker_role_verified": true
+  },
+  "expected": {
+    "tables": 141,
+    "rows": 23433486
+  },
+  "exit_code_of_start": 0,
+  "initial_baseline_sha256": "56aa88e85d2c4d35d605bb51196fcf59ef8d922f9158a8834f00e2b0f07b1d6a",
+  "action_review_sha256": "3cba408aa91ba76449dfa306e6261ba09a67fffb7e507c5236bb7918f6f1ff76",
+  "startup_observation_sha256": "e4006a5f18a282a2443698ab64928935030dfe4f2b939086b2ac3c953fa19442",
+  "terminal_observed": false
+}

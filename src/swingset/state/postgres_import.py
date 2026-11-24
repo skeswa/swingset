@@ -434,6 +434,19 @@ def _postgres_rows(
             yield fields
 
 
+def _update_cell_digest(field: Cell, *updates: Callable[[bytes], None]) -> None:
+    header = field.tag + struct.pack(">Q", field.length)
+    for update in updates:
+        update(header)
+    actual = 0
+    for block in field.blocks():
+        for update in updates:
+            update(block)
+        actual += len(block)
+    if actual != field.length:
+        raise ImportRejected("field length changed while auditing a frozen source")
+
+
 def _row_digest(rows: Iterator[list[Cell]]) -> tuple[int, str]:
     checksum = hashlib.sha256()
     count = 0
@@ -441,14 +454,7 @@ def _row_digest(rows: Iterator[list[Cell]]) -> tuple[int, str]:
         # Row width closes ambiguity between the end of one row and the next.
         checksum.update(struct.pack(">Q", len(cells)))
         for field in cells:
-            checksum.update(field.tag)
-            checksum.update(struct.pack(">Q", field.length))
-            actual = 0
-            for block in field.blocks():
-                checksum.update(block)
-                actual += len(block)
-            if actual != field.length:
-                raise ImportRejected("field length changed while auditing a frozen source")
+            _update_cell_digest(field, checksum.update)
         count += 1
     return count, checksum.hexdigest()
 

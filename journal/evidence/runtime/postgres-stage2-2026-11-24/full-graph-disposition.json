@@ -1,0 +1,89 @@
+{
+  "operation": "Account for every mismatch in the November 24 full graph",
+  "at": "2026-11-24T23:43:57.771480+00:00",
+  "verdict": "ACCEPT_COMPLETE_FULL_GRAPH_MEASUREMENT_AND_MISMATCH_ACCOUNTING_ONLY",
+  "independent_review_sha256": "eb4fb2e78ecb8e1c41bd47066e1ecf0a08f8efce9985b914ad0cad802119e22a",
+  "terminal_receipt_sha256": "20da662706768a7fd702ae4800417608b7d9fd60b0b04cff371e67476d466c54",
+  "historical_disposition_index_sha256": "38a3920b7187bf924cc3c8eef3a2e666c57232d1477c3c11f3875a7e89291595",
+  "link_and_year_proof_sha256": "362972e658450e3ea72d3b3d6953c21a6ba0d6bd774b2da064bd1635ec469f6e",
+  "counts": {
+    "linker_version 9 to 10": 414,
+    "owner accepted for later data QA": 4,
+    "series name changes with tied registry input order": 1,
+    "selected inventory changed": 496,
+    "coverage listed-only counts and timestamps changed; selected inventory changed": 1
+  },
+  "explained": 912,
+  "owner_deferred": 4,
+  "unclassified": 0,
+  "changed_units_excluded_from_clean_rekey": 916,
+  "compact_index": {
+    "path": "full-graph-mismatches.csv",
+    "sha256": "7948c48e0eb8e3fca60dd96285d381093919bfb5234e457411043d41239290f6",
+    "rows": 916
+  },
+  "scratch_label_index": {
+    "path": "/tmp/swingset-stage2-nov24-full/mismatches-916.csv",
+    "sha256": "8df36ad9345f9039b36b6cb85e0439904dcc6812f89b494d2b9b1477713f2478",
+    "rows": 916
+  },
+  "inventory_candidate_substitution": {
+    "ambiguous_series_count": 4,
+    "changed_rows": 1,
+    "changes": [
+      {
+        "after_name_sha256": "b9082539308f5854ad39d3f71d10d23c12ca1e6f7a440c399ba46794e1fb28f3",
+        "before_name_sha256": "87dc285bdc8c02b48e3ebf2f2fd324de95c3ca7ca9b64cc0c7c0ea6698804d9f",
+        "candidate_count": 2,
+        "series_key_sha256": "b18f6284fe5eccd30ce9d9dd5a5069cf91dfa6c5a8df41406435c2770703d4eb"
+      }
+    ],
+    "dependency": "aa1e7ed72549ccdfb981b414f9ecfaaf117c747afa1152d93164aaadea7476f9",
+    "dependency_unchanged": true,
+    "exact_found_reproduced": true,
+    "field": "series.name",
+    "found_label": [
+      "3d58deee7574b9573e26b2309777914926d839d48cb0ffc80ce208b92315a704",
+      3198
+    ],
+    "matching_assignments": 1,
+    "possible_name_assignments": 16,
+    "source_stat_unchanged": true,
+    "stored_label": [
+      "68a3fdd1f16c574163ce4964a6397a6f22204a446bba3c152a40ac9799a133cc",
+      3198
+    ]
+  },
+  "inventory_realizable_order": {
+    "changes_only_sql_equivalent_tie_order": true,
+    "delta": {
+      "added_rows": 0,
+      "changed_fields": {
+        "series.name": 1
+      },
+      "removed_rows": 0,
+      "values_exported": false
+    },
+    "exact_native_found": true,
+    "original_sql_order_keys_preserved": true,
+    "source_stat_unchanged": true,
+    "stock_with_one_legal_tie_order": [
+      "3d58deee7574b9573e26b2309777914926d839d48cb0ffc80ce208b92315a704",
+      3198
+    ],
+    "stored": [
+      "68a3fdd1f16c574163ce4964a6397a6f22204a446bba3c152a40ac9799a133cc",
+      3198
+    ],
+    "tie_proof_sha256": "ce860c889905d9b057f6990251d64f2717c99a609f261461ad2f22df30df40fc"
+  },
+  "inventory_witnesses_sha256": {
+    "result.json": "09276090000abeb613b5924159dfbd06cb7578d22170dd3eae621c39d59c190a",
+    "variants.json": "6b3ee489e99bff9133b211de7f9cc0489e8213c14ce9b87b3491aaf413f2c2e6",
+    "ties.json": "ce860c889905d9b057f6990251d64f2717c99a609f261461ad2f22df30df40fc",
+    "stock-witness.json": "38f0d456da6063eef596ebf3491dac94667e732bd25767de6c6b063c41e9437d",
+    "stock-witness.py": "dc88c7ccdc1f05c0a6d528feeb6f97f688e501c2e234470551a5120c53216959"
+  },
+  "shared_rekey_performed": false,
+  "stage_2_complete": false
+}

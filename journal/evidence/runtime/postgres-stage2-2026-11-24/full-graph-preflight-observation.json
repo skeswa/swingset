@@ -1,0 +1,20 @@
+{
+  "operation": "Read the server disk, running verifier list, protected roster and bounded guardian status before full-graph preparation",
+  "disk_observed_at": "2026-11-24T17:40:18.054043+00:00",
+  "free_bytes": 575167660032,
+  "admission_floor_bytes": 508224930112,
+  "running_verifiers_at_disk_check": 0,
+  "prior_full_plan_sha256": "bfa4ccc2a20e3cad852bab2ce4d05bb569e5d399b61c728f09872b96d2921a9d",
+  "protected14_sha256": "d0d901f20ef5d1b3cd047834fe67243946df64d9626b1b568db339636d20c6d6",
+  "historical_actor_profile_all_fields_match_after_ordering_mounts": true,
+  "status_observed_at": "2026-11-24T17:40:26.661633+00:00",
+  "status_bytes": 260090,
+  "status_sha256": "36bcf294b0b53be6c2e600bf155a13c342b936f991f169b9ceb15bc5bd662e18",
+  "status_cap_bytes": 262144,
+  "status_headroom_bytes": 2054,
+  "expired_review_at": "2026-11-23T18:46:47.889243+00:00",
+  "prepared_local_reopen_admission_sha256": "7c8c295b5da9af99a4a463f64ab1a38670d290e7b49e4a1e5d14d90e3f6bac9a",
+  "sql_or_owned_copy_verification_complete": false,
+  "requested_graph_started": false,
+  "remote_mutations": 0
+}

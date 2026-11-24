@@ -1,0 +1,70 @@
+{
+  "catalog_read": {
+    "actor": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+    "attempts": [],
+    "hold_sha256": "5df1a50c0f9faa630fdb2ce6f208efd886ca89f29e5fdb247d7295097e2f3c24",
+    "key": null,
+    "observed_at": "2026-11-25T02:43:32.150269+00:00",
+    "phase": "catalog",
+    "policy_registration_review_sha256": "c206647f7ebb46dbc6dda5d9c1fad8e71d886709156d117ca0acdfde13bbc8a0",
+    "policy_sha256": "90109a334a1854e2a7012a80d175a6cc12f4448c2a781b210042d1996f5a62a4",
+    "result": {
+      "catalog_count": 0,
+      "objects": {},
+      "writes": 0
+    },
+    "source_sha256": "eedeba33a18fa802ce246c487b11906408457a7ff9056088818fb8c16bcfb86f"
+  },
+  "catalog_terminal_review_sha256": "a9218ac7790cf44a472072b156813ca15855175cc46a38e458c0711fed292e29",
+  "format": "stage2-rehearsal-policy-registration-and-source-catalog-v1",
+  "original_refusal_review_sha256": "655336a155966bcbdb17652df887dad8fa304f4f69707f28d48c51ffc8e072cd",
+  "production_deployment": false,
+  "publication": false,
+  "registration": {
+    "archived_original_device_inode": [
+      2050,
+      17726177
+    ],
+    "boundary": {
+      "actor": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+      "actor_birth": "1097050366",
+      "actor_pid": 908647,
+      "authorization_device_inode": [
+        2050,
+        17731167
+      ],
+      "authorization_sha256": "8d31ede9268e646eed82cd658281b82706d407aa3be3aa09ba932f4432ddfdde",
+      "boot_id": "0bc23f5d-11f2-4d23-b208-dcfae3ed59d6",
+      "guardian": "30972f8fae3d576296330d4344fb212b35b01ef1fa0adc24a639590a9b962e54",
+      "hold_device_inode": [
+        2050,
+        17731108
+      ],
+      "network_device_inode": [
+        2050,
+        19172833
+      ],
+      "network_sha256": "9da665e8db6ceb86cebdb48a85a896c68ddd477f82e2462fa425d07571a98d98",
+      "old_hold_sha256": "5df1a50c0f9faa630fdb2ce6f208efd886ca89f29e5fdb247d7295097e2f3c24"
+    },
+    "credential_reads": 0,
+    "db_connections": 0,
+    "mode": "after",
+    "native_actor": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+    "old_policy_sha256": "2334f1450e4283b3ceb189a3fb4fc6e0ea3f1077f6f385dc82d857bb6893020f",
+    "only_database_ids_changes": true,
+    "policy_device_inode": [
+      2050,
+      17731164
+    ],
+    "policy_module_sha256": "05272bc347008c34c93df62358b52ebe44741f1c59b98f181fe595e6445097e5",
+    "policy_sha256": "90109a334a1854e2a7012a80d175a6cc12f4448c2a781b210042d1996f5a62a4",
+    "provider_calls": 0,
+    "registered_database_uuid": "9bccc2d4-73b4-4ef3-894d-861213ef9831",
+    "stock_foreign_id_refused": true,
+    "stock_policy_pass": true
+  },
+  "registration_review_sha256": "c206647f7ebb46dbc6dda5d9c1fad8e71d886709156d117ca0acdfde13bbc8a0",
+  "source_bytes_uploaded": 0,
+  "source_keys_expected": 45
+}

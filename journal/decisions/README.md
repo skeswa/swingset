@@ -318,6 +318,8 @@ that links the old one.
 | [D-0292](0292-measure-watchdog-liveness-from-completed-checks.md) | Timestamp completed watchdog checks and delivery, compare fresh observer time and include work in the unchanged interval | Watchdog clocks and cadence |
 | [D-0293](0293-reuse-conservative-sql-write-timeouts.md) | Reuse SQL timeout settings within conservative 10-millisecond budgets above one second; preserve absolute deadlines and invalidation | PostgreSQL worker deadlines |
 | [D-0294](0294-use-a-seventy-five-second-worker-write-deadline.md) | Use one 75-second worker write deadline, preserving rollback, alarms and retry rules; apply it explicitly on future rehearsal copies | Worker write deadline |
+| [D-0295](0295-order-tied-registry-occurrences-by-reporting-month.md) | Order tied registry occurrences by reporting month and placement key | Registry series names |
+| [D-0296](0296-leave-operator-scratch-out-of-history-backups.md) | Leave `operations/` and four loose operator files out of Postgres history backups; other unknown files still stop a backup | Backup contents |
 
 The [legacy decision log](legacy-design-review.md) preserves the original
 review notes. It is historical evidence, not a second list of current rules.

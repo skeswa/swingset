@@ -22,7 +22,7 @@ from swingset.state import engine
 from swingset.state.findings import Finding, replace_findings
 from swingset.state.work import WorkUnit, bump_revision, enqueue
 
-VERSION = 1
+VERSION = 2
 
 #: Whether a calendar listing that prints a cancel or hiatus note keeps its
 #: own row instead of joining its edition's (D-0260). Turn off when the
@@ -60,11 +60,14 @@ def prepare_inventory(
     before = _inventory_state(conn)
     alias_map = _alias_map(aliases)
     dismissed = dismissed_findings(reviews)
+    # The first placement fixes each occurrence's iteration position; the
+    # last one supplies its name. Resolve ties by reporting month, then by
+    # the remaining placement key so backend row order cannot choose either.
     occurrences = list(
         conn.execute(
             "SELECT series_id, event_month, series_name_raw, snapshot_id, parser_version, first_seen_at, "
             "last_seen_at, run_id FROM registry_placements ORDER BY last_seen_at NULLS FIRST, "
-            "snapshot_id NULLS FIRST"
+            "snapshot_id NULLS FIRST, event_month, wsdc_id, role, series_id, division, dance_style"
         )
     )
     by_occurrence = {

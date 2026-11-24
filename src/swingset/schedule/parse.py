@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from swingset.admission.contracts import contract_version, declare, evaluate, inspect
-from swingset.admission.generations import begin_attempt, stage, stage_generation
+from swingset.admission.generations import begin_attempt, current_snapshot, stage, stage_generation
 from swingset.admission.report import Coverage, Field, Guard
 from swingset.admission.select import admit_generation, complete_token
 from swingset.admission.support import generation_failure_codes
@@ -267,6 +267,11 @@ def parse_snapshot(
             ),
         )
         with database.transaction() as tx:
+            # Failed extraction never reaches admission. Apply its obsolete
+            # snapshot rule before writing a failure or changing the watch.
+            if not current_snapshot(tx, inputs):
+                complete_token(tx, ctx.snapshot_id, inputs.work_token)
+                return ParseAttempt(ctx.source, False, "superseded")
             stage_generation(
                 tx,
                 archive,

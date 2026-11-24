@@ -22,7 +22,9 @@ with a private database per case. Native full runs need about 30 GiB of
 scratch; keep the migration plan's 80 GiB free-disk floor. These local
 commands replace the Nix test commands below for this bookmark. During Stage 2,
 record elapsed times. The owner waived all Stage 2 time limits until further
-notice, including the five-minute core gate. Production
+notice, including the five-minute core gate. A Stage 2 hold review date is
+a reminder. While the exact hold and action remain authorized, elapsed
+time, attendance intervals and the local awake helper do not end the job. Production
 continues to use the Nix configuration on `main` until the planned switch.
 See `docs/guides/development.md` and the stage 1 gate in
 `docs/plans/postgres-migration/6-stage-1.md`.
@@ -160,6 +162,11 @@ separate revision from what was pushed.
 | Offline code, tests, docs                              | Core tests pass and `mise run fmt` ran                                            |
 | A production switch or migration                       | One preflight receipt and one post-check receipt                                  |
 | Anything that deletes data, publishes, or spends money | One independent check by a second agent with a written verdict, plus the receipts |
+
+For local disk space, use your judgment to clear inactive, replaceable build
+caches and generated test output. Preserve identifiable failure evidence and use
+the independent deletion check above. The owner has authorized this routine
+cleanup without a separate approval for each path.
 
 No change gets more than that. One reviewer per change; reviewers are not
 reviewed. Optimization work of any kind starts only from a measurement

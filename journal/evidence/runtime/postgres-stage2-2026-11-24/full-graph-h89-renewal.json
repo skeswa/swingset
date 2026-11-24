@@ -1,0 +1,23 @@
+{
+  "reviewer": "attendance_reviewer",
+  "at": "2026-11-24T23:34:19.614791+00:00",
+  "verdict": "ACCEPT_ORDINARY_HOLD_TERMINAL_FULL_GRAPH_CROSSED_WORKER_TERMINAL_ADMINISTRATIVE_ONLY",
+  "scope": "Continuous ordinary hold installation while the same admitted graph actor naturally transitioned to terminal before the settled observation. Administrative action only; lifecycle and semantic receipts are reviewed separately.",
+  "hold_sha256": "d73deaefa3596925fb8d39eee91a77c79441fe1df85ae55e3f64fc977d6ab862",
+  "actor": "285613777b524d16e9f96d07e6915081f65b53a63fa80dc70a97f40c3ed67d8e",
+  "result_sha256": "bbfc0d197a60abab5c6b714e7486fa5c8f8cc8e360bca050ee2aa9a01f2a80e6",
+  "review_at": "2026-11-25T00:32:02.033490+00:00",
+  "review_expiry_gap": {
+    "activation_finished_at": "2026-11-24T23:32:05.193292321Z",
+    "activation_started_at": "2026-11-24T23:32:05.023138827Z",
+    "continuous_validity_proven": true,
+    "old_review_at": "2026-11-24T23:47:30.812124+00:00"
+  },
+  "active_before_sha256": "29c31976a572f14a541a3868d519a88cf1e986bd6da567e848c456df3de03c13",
+  "active_after_sha256": "1a1ca1d193279561d322f3550b5b7525a1ffe0bd78b41db776548624be601a2f",
+  "observation_sha256": "2177a573abbaf3001b5edb15424075c6893f2516c505ff24d4eb74b9a9205bb1",
+  "operation": "Renew rehearsal hold across the verifier exit",
+  "interval": "H89",
+  "review_sha256": "7e7f2958e6c649afd27d46cdf75a8b855e90252ccf6c65471e0e9a3992243732",
+  "passed_checks": 45
+}

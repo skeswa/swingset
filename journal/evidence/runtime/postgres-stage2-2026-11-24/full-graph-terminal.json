@@ -1,0 +1,393 @@
+{
+  "operation": "Full two-process native41 graph rehearsal with elapsed limits waived",
+  "at": "2026-11-24T23:37:39.032524+00:00",
+  "worker": {
+    "deployment": "swingset-stage2-app-cc89f18f5c31",
+    "exit": 1,
+    "finished": "2026-11-24T23:32:57.376524651Z",
+    "id": "285613777b524d16e9f96d07e6915081f65b53a63fa80dc70a97f40c3ed67d8e",
+    "image": "sha256:524991480e371864d74e8a187e35ee8e9b06c812213977e4284a820c012c28b9",
+    "name": "/swingset-stage2-app-cc89f18f5c31-verifier-c2594acec707",
+    "oom": false,
+    "pid": 0,
+    "restart": 0,
+    "role": "verifier",
+    "started": "2026-11-24T18:06:34.248897993Z",
+    "state": "exited"
+  },
+  "source_checkpoint": "00c831a474ecfa1de29ca0e8402366e33ed62cd5d409a0f294d9db9c4a0e2f37",
+  "observed_post_accept_checkpoint": "5039effbf0b79dbb5cef98fb2001e7142be18ec8a80eaf75a8ea9dc233351a61",
+  "candidate_context_sha256": "57c73e06429cf48988b92ae149530f8c7e204a567e6d7da42a53a812d8934f36",
+  "candidate_bundle_sha256": "700de4fa4b1774370c3607d2870bb7ba841b0100cd5a8f558c3cc8ed2ea9f47d",
+  "projected_checkpoint_binding": false,
+  "projection_unavailable_reason": "checkpoint projection supports only code-input changes",
+  "raw_receipts": {
+    "current": {
+      "bytes": 79495869,
+      "docker_path": "/var/lib/swingset-runtime/receipt.json",
+      "sha256": "3448bb3f6a5b9b322691b8e93d5d4bccd722ca344ec31c8dd6b5407194032f01"
+    },
+    "previous": {
+      "bytes": 63871561,
+      "docker_path": "/var/lib/swingset-runtime/receipt.json",
+      "sha256": "277b5525ae19e43c1891d8e56f65e9896c23ac94b93f8de0a8242196b37a3a05"
+    }
+  },
+  "unit_coverage": {
+    "aborted_shard_count": 0,
+    "aborted_shard_error_list_consistent": true,
+    "actor_exit_consistent_with_recomputed_flags": true,
+    "counts": {
+      "match": 107474,
+      "mismatch": 916
+    },
+    "duplicates": 0,
+    "exit_1_with_complete_nonclean_comparison": true,
+    "expected": 108390,
+    "graph_error_count": 0,
+    "missing": 0,
+    "no_aborted_shards": true,
+    "observed": 108390,
+    "observed_actor_exit": 1,
+    "reported_clean": false,
+    "reported_complete": true,
+    "reported_flags_consistent_with_stock": true,
+    "stock_clean_recomputed": false,
+    "stock_cli_expected_exit_from_recomputed_flags": 1,
+    "stock_cli_expected_exit_from_reported_flags": 1,
+    "stock_complete_recomputed": true,
+    "unexpected_distinct": 0
+  },
+  "expected_unit_order_sha256": "d58f3f45406d1ebdb9e4c5fcd9dcc4cd525118971c97089039206bad47665228",
+  "supervisor": {
+    "complete": false,
+    "error_type": "ValueError",
+    "stop_reason": "supervisor, peer or disk failure",
+    "elapsed_seconds": 19595.1,
+    "state_observed_at": "2026-11-24T23:33:08.955460+00:00"
+  },
+  "supervisor_stop_observed": false,
+  "timing": {
+    "actual_commit_seconds_sum": 0.0,
+    "actual_rollback_seconds_sum": 21.012391595169902,
+    "bodies_over75": 12,
+    "commits_attempted": 0,
+    "events_truncated": 0,
+    "graph_elapsed_seconds": 19529.818,
+    "input_acceptance_actual_commit_seconds": 0.001157119870185852,
+    "input_acceptance_actual_rollback_seconds": 0.0,
+    "input_acceptance_commits_attempted": 1,
+    "input_acceptance_rollbacks_attempted": 0,
+    "input_acceptance_unit_total_seconds": 640.1496152430773,
+    "input_acceptance_write_body_seconds": 66.23932423628867,
+    "input_acceptance_write_total_seconds": 66.24064542539418,
+    "input_acceptance_writes": 1,
+    "rollbacks_attempted": 36648,
+    "timing_rows": 108390,
+    "unit_seconds_max": 140.2981276847422,
+    "unit_seconds_sum": 32473.64416566305,
+    "units_over75": 12,
+    "units_with_timing_exceptions": 36648,
+    "write_body_seconds_sum": 30066.15514077805,
+    "write_total_seconds_sum": 30090.4563105572,
+    "writes": 36648,
+    "writes_over75": 12
+  },
+  "runtime_seconds": 19583.127627,
+  "transitions": {
+    "failed→mismatch": 13,
+    "match→match": 107474,
+    "mismatch→mismatch": 903
+  },
+  "initial_change_manifest_sha256": "c1b184f4a0499033ce066c78cb604ed84b5d49e64139aed6ea274364b971c217",
+  "changed_since_historical_graph": [
+    {
+      "after_sha256": "e1e2de0acbb77318fc002e0fd9b7628e8a683eb463e2fc28bb3f1cea86d8aaf0",
+      "before_sha256": "55c8b941a370d5607bf13c98b34d11cb95ba388fc7225591437e9883739e09ab",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2020-01-budafest-open-wcs-championships",
+      "unit_sha256": "2d15d72c376409bb178c9634a467018669b2c3189352267bd845db95cfab209c"
+    },
+    {
+      "after_sha256": "977ba17e701fc63334da86a6658028729c4b9b1d595e639cd7a1d6e796f059c7",
+      "before_sha256": "5685b46afae55431c94c99ab0d3de49b37b6dd78cafe4d138834539593ca5fe1",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2023-01-budafest-open-wcs-championships",
+      "unit_sha256": "838a5e43d75df90b41da34a5f0595d00d3f092cb0f0448e850f8fd840afbb520"
+    },
+    {
+      "after_sha256": "5762aacdae8d16ae1f223c1340e867fe10c04111d80b24c8c802c8c781d632c4",
+      "before_sha256": "86834e67501387207d99355a2ce4a801e81754c0b64022cce4ee92141d0c73fc",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2024-01-budafest-open-wcs-championships",
+      "unit_sha256": "8d75ef0f9155b871eab125999a13e6caac1cdf09d08a55b71ffe6f65d14c56bd"
+    },
+    {
+      "after_sha256": "4042cc8c87c29aee112e8a83dddb0fa83cd961c8209c0e8c55b3d65c903f24d1",
+      "before_sha256": "89d96614932a7484c8bea957bcb01f978953123dcce1754d9cc3a1637b7c05b6",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2024-08-swingtime-denver",
+      "unit_sha256": "d8c1d95fefef2d9612d271958ed3d0e75365c3262b72ac0805c4daa395b4126a"
+    },
+    {
+      "after_sha256": "1a98f3e26aa6c09ac26098ee306a06c96097a3a67d4250b6ae040b65007417b3",
+      "before_sha256": "63ade8e8b687bfc6d40eca91a2969b04b69f19c7b8e1ad0a65601b3b80397900",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2025-01-budafest-open-wcs-championships",
+      "unit_sha256": "6a7dba1b4158626d042d5b3a3244a87d4b44015e50b2076d8a52f9eb05aa48c0"
+    },
+    {
+      "after_sha256": "4a808b80e04ff3356d5e7c1f83f6bc5516f75b161e796324891bec7d74ebdb39",
+      "before_sha256": "64e81bdfc140aea0f94b9f5a1b73ef3187f3ed7cd37bb87638d124c54c321c92",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2025-04-easter-swing",
+      "unit_sha256": "7ae9ab86e7b50f017746657f8a7d245eaecdfccd1e44a1bcaf28e879c0e336a6"
+    },
+    {
+      "after_sha256": "e3f3693ba86bbc6bcd18c22488706546b4aeaed9c2db9172dc12fceadb214491",
+      "before_sha256": "6a9be0c8bfc96ed11cf8312e521f6cac2fc2a7fe4cf89fe8a06af85352f231d6",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2025-06-jack-jill-o-rama",
+      "unit_sha256": "787dfd78ff26f2dc676de0757992dc6d881d2b67c1b8bdeb081f821ecd00a38f"
+    },
+    {
+      "after_sha256": "a48488a8863cf2b204cfccdbf7e4a3cc42e595a43bdd8420814b5be4868a327d",
+      "before_sha256": "c70b61a4f483f69931fd3aab5b55f8b98d25f0fea61d745f0ac22a67b3d69efe",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2026-01-budafest-open-wcs-championships",
+      "unit_sha256": "b3bb24c3b6d49fe47de39dc565e689479f51039851ad301d31eb4f2f04af06cf"
+    },
+    {
+      "after_sha256": "e3c76f7c2bab52b6775ad4fa0bc58da58202f97575f5324a1e62132123852884",
+      "before_sha256": "e3a2dbb9e0aa16d9b45ae7a8d1fb1ccfe8e610004c57dfbf34215a6dba091854",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2026-01-swingvester",
+      "unit_sha256": "4c3c33b21c311a37eff40e0b4b8b6fae1b8f71f45d8e3886996a442446af7ca7"
+    },
+    {
+      "after_sha256": "6dc23e666b372c5ca98c870f27bf7ba37843f3d55294c0bfa0449229ffd706fc",
+      "before_sha256": "c52c6bc3cea6079efc3465d20ea91c2111cc8b78afac9381e1282ab2b6a8c6a4",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2026-03-madjam-mid-atlantic-dance-jam",
+      "unit_sha256": "b3d923c0d4a0e4609ca2b3ca21ada2f94c2a7929e57e2ff4f76ffec8ff682d75"
+    },
+    {
+      "after_sha256": "d2d415d1d58b177003c07fb8de9fb35c4283b0b4efbe8dd2596d5342b67f86cb",
+      "before_sha256": "76a912161228c4a39880dd5e8200f2d68f63444d9cffe3e6eb2a8eb3e035eab4",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2026-06-jack-jill-o-rama",
+      "unit_sha256": "732f9035b1b109cf52231f665b30be2d6d0b5a0aa5b84d01af52a13209a728c9"
+    },
+    {
+      "after_sha256": "3bf352ceeaeadd68796be6ea8c803d74e29bf451aa2b13c994a47e029444f63a",
+      "before_sha256": "34fb5cae31011e2e76d3f4c57ec50af49b89f5aebf806a14752381176bb0499f",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "link/event/2026-08-german-open-wcs",
+      "unit_sha256": "a124d8e2ded7a06950885ca089c589af1deda8f049874427ad33c79482bc1bec"
+    },
+    {
+      "after_sha256": "233ca518839a7ed28fbe5225ecd69c562296c35635fdd12842c26539bb6ccec2",
+      "before_sha256": "74a2a5e00c096cf5b2266609ae38d0d0990e43a50ac99f8c48a4579cf4f553c5",
+      "reasons": [
+        "historical_rollback_unresolved"
+      ],
+      "unit": "project/inventory/all",
+      "unit_sha256": "b0506df53bbdb8abf1df1045fe0aa1652df5445cec91851230317fa57bccb1f0"
+    },
+    {
+      "after_sha256": "e14546173cec315840112630071694b441fdaff5dc9e23b4b01fa73aeb77ad8a",
+      "before_sha256": "8e3f69eab0055cd28ae22297017948eac1ff49194fb300b08c7489835731395c",
+      "reasons": [
+        "historical_indexed_semantic_change"
+      ],
+      "unit": "project/year/2026",
+      "unit_sha256": "c3a12ce6317fe734f4affa9c693c93640d176187614f2ecb2929a26616d8693b"
+    }
+  ],
+  "prior_timeouts": [
+    {
+      "unit": "link/event/2020-01-budafest-open-wcs-championships",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 79.47435854561627,
+      "write_body_seconds": 79.46318256668746,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0014133751392364502,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2023-01-budafest-open-wcs-championships",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 88.70335244387388,
+      "write_body_seconds": 88.69063661620021,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0017036553472280502,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2024-01-budafest-open-wcs-championships",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 85.75146568007767,
+      "write_body_seconds": 85.73901266977191,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0012621190398931503,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2024-08-swingtime-denver",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 88.46207214519382,
+      "write_body_seconds": 88.45002482645214,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0015122238546609879,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2025-01-budafest-open-wcs-championships",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 74.2652429677546,
+      "write_body_seconds": 74.2528305631131,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0010464955121278763,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2025-04-easter-swing",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 80.11492352187634,
+      "write_body_seconds": 80.1028095278889,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0013273004442453384,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2025-06-jack-jill-o-rama",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 93.81648833304644,
+      "write_body_seconds": 93.80494937114418,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0015010759234428406,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2026-01-budafest-open-wcs-championships",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 84.11757444404066,
+      "write_body_seconds": 84.10615717992187,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0014458615332841873,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2026-01-swingvester",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 86.02895223908126,
+      "write_body_seconds": 86.01693262346089,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0014399383217096329,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2026-03-madjam-mid-atlantic-dance-jam",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 83.85450407862663,
+      "write_body_seconds": 83.84132526442409,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0014310982078313828,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2026-06-jack-jill-o-rama",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 95.95862624794245,
+      "write_body_seconds": 95.9430303554982,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0016535446047782898,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "link/event/2026-08-german-open-wcs",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 80.89718404784799,
+      "write_body_seconds": 80.88410470634699,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.0020488016307353973,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    },
+    {
+      "unit": "project/inventory/all",
+      "state": "mismatch",
+      "outcome": "completed_comparison_with_intentional_rollback",
+      "unit_total_seconds": 140.2981276847422,
+      "write_body_seconds": 140.28793940879405,
+      "actual_commit_seconds": 0.0,
+      "actual_rollback_seconds": 0.001438898965716362,
+      "commits_attempted": 0,
+      "rollbacks_attempted": 1
+    }
+  ],
+  "source_bytes": 38409934515,
+  "source_clients": 0,
+  "original_five_preserved": true,
+  "protected14_unchanged": true,
+  "three_owned_databases_and_registry_retired": true,
+  "independent_verdict": "ACCEPT_FULL_GRAPH_MEASURED_COMPARISON_WITH_UNRESOLVED_MISMATCHES_ONLY",
+  "checks_sha256": {
+    "measured-comparison-independent-review.json": "7c6743e688c1597868ec7f5aa211cc9a3cdbf78ee44dae584552eace363bdb1e",
+    "graph-lifecycle-independent-review.json": "1cfd7ab844c3a90622218550067c5dd8c228074320a490f169c2191d71d4564a",
+    "terminal-capture-independent-review.json": "e23289388d1e0428bd19184250c0ef842e6a82d06fdb69f2bfcfbfe96febdab2",
+    "thirteen-independent-review.json": "2c826fa0410f41cd7ec0f88c0bce2c1d827dcf7cfd6add8d2598b267dde9f7b1",
+    "measured-comparison.json": "6ac20bfb4a79debfdc73b654111b4587206e0be6a30decb89afe06e3a86d833d",
+    "thirteen-result.json": "e11d1a04e8e44fcc69d761fa8c5f8d017287cf74e90a9b81696935eb7f975600",
+    "terminal-comparison-metadata.json": "4bc86fe6b3ae7b28254c3f34e1cb969ad98030a1806f81438fdbe7ae5210cf70"
+  },
+  "gate_2_accepted": false,
+  "clean_rekey_authorized": false
+}

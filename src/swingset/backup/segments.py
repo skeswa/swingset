@@ -55,6 +55,7 @@ from swingset.build.files import canonical_json, durable_write, fsync_dir
 from swingset.state import engine
 from swingset.state.db import Database
 
+from .progress import cleanup_failed, database_session, identify_set, operation, report
 from .transport import (
     MANIFEST,
     MAX_FILE_BYTES,
@@ -261,8 +262,12 @@ def create_set(database: Database, transport: Transport, **kwargs: Any) -> dict[
         if isinstance(transport, (HuggingFaceSegments, R2Transport))
         else contextlib.nullcontext()
     )
-    with binding, backup_lock(database.connection):
-        return _create_set(database, transport, **kwargs)
+    with operation("backup"), binding:
+        conn = database.connection
+        database_session("writer", conn)
+        report("writer_lock", connection_role="writer")
+        with backup_lock(conn):
+            return _create_set(database, transport, **kwargs)
 
 
 def _create_set(
@@ -288,6 +293,7 @@ def _create_set(
     if not 0 < part_bytes <= MAX_FILE_BYTES or not 0 < segment_bytes <= MAX_FILE_BYTES:
         raise ValueError("parts and segments are at most 4 GiB")
     conn = database.connection
+    report("preflight", connection_role="writer")
     if conn.in_transaction:
         raise BackupError("a backup set cannot be taken inside a transaction")
     if not conn.execute(
@@ -308,15 +314,21 @@ def _create_set(
     if bundle and bundle[0] and not (database.state_dir / "inputs" / str(bundle[0])).is_dir():
         raise BackupError(f"referenced input bundle is missing: {bundle[0]}")
     set_id = _new_set_id(sets_dir, now)
+    identify_set(set_id)
     staging = sets_dir / f".tmp-{set_id}"
     staging.mkdir()
     try:
+        report("recover_objects")
         recovered = _recover_objects(database, transport)
+        report("capture_history")
         snapshot = _snapshot(database, staging, control_timeout)
         snapshot.restored.extend(recovered)
+        report("pack_database", files=len(snapshot.items))
         db_record = _write_database(staging / "database", staging, part_bytes)
         shutil.rmtree(staging / "database")
+        report("list_segments")
         present = transport.segments()
+        report("pack_segments", files=len(snapshot.items), files_processed=0)
         _forget_missing(database, transport.name, present)
         placed = _segment(
             database, transport.name, snapshot.items, present, segments_dir, segment_bytes
@@ -376,19 +388,29 @@ def _create_set(
         shutil.rmtree(staging, ignore_errors=True)
         raise
     try:
+        report("upload", segments=len(manifest["segments"]), parts=len(db_record["parts"]))
         commit = transport.publish(checkpoints, set_id, manifest["segments"])
+        from swingset.state.rehearsal_write import elapsed_waived
+
         from .restore_set import verify_set
 
-        verify_set(transport, set_id)
+        report("remote_check")
+        if elapsed_waived(conn):
+            verify_set(transport, set_id, unbounded_owner_reply=True)
+        else:
+            verify_set(transport, set_id)
     except BaseException:
         # Unrecorded, so nothing would ever use it: about a database's worth.
         shutil.rmtree(sets_dir / set_id, ignore_errors=True)
         if prune:
-            with contextlib.suppress(Exception):
+            try:
                 prune_sets(database, now=now)
+            except Exception as error:
+                cleanup_failed("prune_unrecorded_set", error)
         raise
     manifest_sha256 = hashlib.sha256(body).hexdigest()
     stamp = now.astimezone(UTC).isoformat()
+    report("write_receipt", connection_role="writer")
     with database.transaction() as write:
         write.executemany(
             (
@@ -446,8 +468,10 @@ def _create_set(
     if snapshot.missing:
         result["alerted"] = _alert_incomplete(database.state_dir, set_id, snapshot.missing, now)
     if transport.name != LOCAL_TRANSPORT:
+        report("collect_remote")
         result["remote"] = collect_remote(database, transport, set_id=set_id, now=now)
     if prune:
+        report("prune_local")
         result["pruned"] = prune_sets(database, now=now)
     return result
 
@@ -618,6 +642,7 @@ def _snapshot(database: Database, staging: Path, control_timeout: float) -> _Sna
     history = capture(
         database.state_dir, database.connection, staging / "database", timeout=control_timeout
     )
+    report("hash_captured_files", files=len(history["files"]))
     items = []
     for relative in history["files"]:
         path = staging / "database/files" / relative
@@ -1065,7 +1090,9 @@ def _segment(
     placed = _Placed()
     writer = _SegmentWriter(database.state_dir, directory, limit)
     try:
-        for item in items:
+        for index, item in enumerate(items):
+            if index and index % 256 == 0:
+                report("pack_segments", files=len(items), files_processed=index)
             row = database.connection.execute(
                 "SELECT segment FROM backup_objects WHERE transport = %s AND key = %s",
                 (transport, item.key),
@@ -1087,6 +1114,7 @@ def _segment(
                 placed.dropped.append([item.cls, _key(item), str(error)])
                 continue
             placed.new_items.append(item)
+        report("pack_segments", files=len(items), files_processed=len(items))
         writer.finish()
     except BaseException:
         writer.abandon()

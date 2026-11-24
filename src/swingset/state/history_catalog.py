@@ -10,13 +10,19 @@ from __future__ import annotations
 import codecs
 import hashlib
 import json
+import logging
 import re
+import time
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+from swingset.backup.progress import report
+
 from . import postgres_schema as schema
+
+logger = logging.getLogger(__name__)
 
 Class = Literal["history", "rebuilt", "bookkeeping"]
 # The same source contexts are reconstructed by postgres_rebuild. Legacy
@@ -338,22 +344,28 @@ def prepare(conn: Any) -> None:
         )
         key_sql = ",".join(f'"{col}"' for col in keys(table))
         conn.execute(
-            f'CREATE TEMP TABLE IF NOT EXISTS "_swingset_history_{table}"({definition},expanded boolean NOT NULL DEFAULT FALSE,PRIMARY KEY({key_sql})) ON COMMIT PRESERVE ROWS'
+            f'CREATE TEMP TABLE IF NOT EXISTS "_swingset_history_{table}"({definition},discovery_round integer NOT NULL DEFAULT 0,expanded boolean NOT NULL DEFAULT FALSE,PRIMARY KEY({key_sql})) ON COMMIT PRESERVE ROWS'
+        )
+        conn.execute(
+            f'CREATE INDEX IF NOT EXISTS "_ss_round_{table}" ON {marker(table)}(discovery_round)'
         )
     conn.execute(
-        "CREATE TEMP TABLE IF NOT EXISTS _swingset_history_tokens(token text PRIMARY KEY) ON COMMIT PRESERVE ROWS"
+        "CREATE TEMP TABLE IF NOT EXISTS _swingset_history_tokens(token text PRIMARY KEY, discovery_round integer NOT NULL DEFAULT 0) ON COMMIT PRESERVE ROWS"
+    )
+
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS _ss_token_round ON pg_temp._swingset_history_tokens(discovery_round)"
     )
 
 
-def _insert(conn: Any, table: str, select: str) -> int:
+def _insert(conn: Any, table: str, select: str, round_id: int = 0) -> int:
     names = ",".join(f'"{name}"' for name in keys(table))
-    return max(
-        0,
-        int(
-            conn.execute(
-                f"INSERT INTO {marker(table)}({names}) {select} ON CONFLICT DO NOTHING"
-            ).rowcount
-        ),
+    return int(
+        conn.execute(
+            f"INSERT INTO {marker(table)}({names},discovery_round) "
+            f"SELECT incoming.*, %s::integer FROM ({select}) incoming ON CONFLICT DO NOTHING",
+            (round_id,),
+        ).rowcount
     )
 
 
@@ -501,15 +513,61 @@ def _token_blocks(blocks: Iterable[bytes]) -> Iterator[list[str]]:
         yield list(set(re.findall(r"[\w:/.-]{1,256}", final)))
 
 
-def _tokens(conn: Any, blocks: Iterable[bytes]) -> None:
-    for batch in _token_blocks(blocks):
-        conn.execute(
-            "INSERT INTO pg_temp._swingset_history_tokens(token) SELECT unnest(%s::text[]) ON CONFLICT DO NOTHING",
-            (batch,),
+_SHORT_JSON_BYTES = 16 * 1024
+_JSON_BATCH_ROWS = 32
+_JSON_BATCH_TOKENS = 4096
+
+
+@dataclass
+class _HistoryProgress:
+    discovery_round: int = 0
+    retained_keys: int = 0
+    json_rows_completed: int = 0
+    unique_tokens_inserted: int = 0
+    seed_files_completed: int = 0
+
+    def report(self, phase: str, **fields: str | int) -> None:
+        report(
+            phase,
+            discovery_round=self.discovery_round,
+            retained_keys=self.retained_keys,
+            json_rows_completed=self.json_rows_completed,
+            unique_tokens_inserted=self.unique_tokens_inserted,
+            seed_files_completed=self.seed_files_completed,
+            **fields,
+        )
+
+    def edge(self, phase: str, source: str, target: str) -> None:
+        self.report(
+            phase,
+            step="edge",
+            source=source if source in schema.TABLE_NAMESPACES or source == "tokens" else "unknown",
+            target=target if target in schema.TABLE_NAMESPACES else "unknown",
         )
 
 
-def _json_rows(conn: Any, table: str, *, after_rebuild: bool = False) -> None:
+def _insert_tokens(conn: Any, batch: list[str], token_round: int) -> int:
+    return int(
+        conn.execute(
+            "INSERT INTO pg_temp._swingset_history_tokens(token,discovery_round) SELECT unnest(%s::text[]),%s ON CONFLICT DO NOTHING",
+            (batch, token_round),
+        ).rowcount
+    )
+
+
+def _tokens(conn: Any, blocks: Iterable[bytes], *, token_round: int = 0) -> int:
+    return sum(_insert_tokens(conn, batch, token_round) for batch in _token_blocks(blocks))
+
+
+def _json_rows(
+    conn: Any,
+    table: str,
+    *,
+    after_rebuild: bool = False,
+    round_id: int | None = None,
+    token_round: int = 0,
+    progress: _HistoryProgress | None = None,
+) -> int:
     from .postgres_import import _postgres_text
 
     columns = [
@@ -518,18 +576,55 @@ def _json_rows(conn: Any, table: str, *, after_rebuild: bool = False) -> None:
         if (column in _JSON_COLUMNS or column.endswith("_json"))
         and not (after_rebuild and column in MUTABLE_FIELDS.get(table, ()))
     ]
-    if not columns:
-        conn.execute(f"UPDATE {marker(table)} SET expanded=TRUE WHERE NOT expanded")
-        return
-    columns_sql = ",".join(f'r."{name}"' for name in keys(table))
-    with conn.cursor(name="history_json_" + table[:30]) as cursor:
-        cursor.execute(
-            f"SELECT {columns_sql} FROM {schema.qualified(table)} r JOIN {marker(table)} history_key ON {_join('r', 'history_key', keys(table))} WHERE NOT history_key.expanded"
+    inserted = 0
+    if columns:
+        key_columns = keys(table)
+        select = [f'r."{name}"' for name in key_columns]
+        for column in columns:
+            field = f'r."{column}"'
+            select.append(
+                f"CASE WHEN octet_length({field}) > {_SHORT_JSON_BYTES} THEN NULL"
+                f" ELSE coalesce(ops.text_bytes({field},1,{_SHORT_JSON_BYTES}), ''::bytea) END"
+                f' AS "body_{column}"'
+            )
+        predicate = (
+            "NOT history_key.expanded" if round_id is None else "history_key.discovery_round = %s"
         )
-        for key in cursor:
-            for column in columns:
-                _tokens(conn, _postgres_text(conn, table, column, tuple(key)))
-    conn.execute(f"UPDATE {marker(table)} SET expanded=TRUE WHERE NOT expanded")
+        params = () if round_id is None else (round_id,)
+        pending: set[str] = set()
+        tokens_before = progress.unique_tokens_inserted if progress is not None else 0
+        with conn.cursor(name="history_json_" + table[:30]) as cursor:
+            cursor.execute(
+                f"SELECT {','.join(select)} FROM {schema.qualified(table)} r JOIN {marker(table)} history_key ON {_join('r', 'history_key', key_columns)} WHERE {predicate}",
+                params,
+            )
+            while rows := cursor.fetchmany(_JSON_BATCH_ROWS):
+                for row in rows:
+                    key = tuple(row[: len(key_columns)])
+                    for column, body in zip(columns, row[len(key_columns) :], strict=True):
+                        if body is None:
+                            inserted += _tokens(
+                                conn,
+                                _postgres_text(conn, table, column, key),
+                                token_round=token_round,
+                            )
+                            continue
+                        for tokens in _token_blocks((body,)):
+                            pending.update(tokens)
+                            if len(pending) >= _JSON_BATCH_TOKENS:
+                                inserted += _insert_tokens(conn, list(pending), token_round)
+                                pending.clear()
+                if progress is not None:
+                    progress.json_rows_completed += len(rows)
+                    progress.unique_tokens_inserted = tokens_before + inserted
+                    progress.report("history_discovery", step="json", table=table)
+        if pending:
+            inserted += _insert_tokens(conn, list(pending), token_round)
+        if progress is not None:
+            progress.unique_tokens_inserted = tokens_before + inserted
+    if round_id is None:
+        conn.execute(f"UPDATE {marker(table)} SET expanded=TRUE WHERE NOT expanded")
+    return inserted
 
 
 def _edge_select(source: str, target: str, local: tuple[str, ...], remote: tuple[str, ...]) -> str:
@@ -538,16 +633,63 @@ def _edge_select(source: str, target: str, local: tuple[str, ...], remote: tuple
     return f"SELECT DISTINCT {select} FROM {schema.qualified(source)} s JOIN {marker(source)} history_key ON {_join('s', 'history_key', keys(source))} JOIN {schema.qualified(target)} t ON {relation}"
 
 
+def _round_queries(
+    edges: Iterable[tuple[str, str, tuple[str, ...], tuple[str, ...]]],
+    active: set[str],
+    round_id: int,
+    has_tokens: bool,
+) -> Iterator[tuple[str, str, str]]:
+    for source, target, local, remote in edges:
+        if source in active and classification(target).history_rule != "TRUE":
+            query = _edge_select(source, target, local, remote)
+            yield source, target, f"{query} WHERE history_key.discovery_round={round_id}"
+    if has_tokens:
+        for table, column in JSON_ID_TARGETS:
+            if classification(table).history_rule != "TRUE":
+                yield (
+                    "tokens",
+                    table,
+                    f'SELECT t."{column}" FROM {schema.qualified(table)} t JOIN pg_temp._swingset_history_tokens token ON token.token=t."{column}" WHERE token.discovery_round={round_id}',
+                )
+    for pack_table, kind in (
+        ("source_generation_packs", "parse_body"),
+        ("label_body_packs", "label_body"),
+    ):
+        if pack_table in active:
+            yield (
+                pack_table,
+                "objects",
+                f"SELECT o.class,o.digest FROM ops.objects o JOIN {schema.qualified(pack_table)} p ON p.pack_digest=o.digest JOIN {marker(pack_table)} h USING(generation_id) WHERE o.class='{kind}' AND h.discovery_round={round_id}",
+            )
+    if "derivation_evicted" in active:
+        yield (
+            "derivation_evicted",
+            "objects",
+            f"SELECT o.class,o.digest FROM ops.objects o JOIN derive.derivation_generations g ON g.output_digest=o.digest JOIN {marker('derivation_evicted')} h USING(generation_id) WHERE o.class='derivation_output' AND h.discovery_round={round_id}",
+        )
+
+
 def select_history(conn: Any, *, files: Mapping[str, Path] | None = None) -> dict[str, int]:
     """Close history transitively inside the caller's one pinned snapshot."""
+    progress = _HistoryProgress()
+    progress.report("history_roots", step="validate")
     validate_catalog(conn)
+    active: set[str] = set()
     for table in schema.reference_manifest()["tables"]:
+        progress.report("history_roots", step="table", table=table)
         conn.execute(f"DELETE FROM {marker(table)}")
         rule = classification(table).history_rule
         if rule != "FALSE":
             columns = ",".join(f'r."{name}"' for name in keys(table))
-            _insert(conn, table, f"SELECT {columns} FROM {schema.qualified(table)} r WHERE {rule}")
+            inserted = _insert(
+                conn, table, f"SELECT {columns} FROM {schema.qualified(table)} r WHERE {rule}"
+            )
+            progress.retained_keys += inserted
+            if inserted:
+                active.add(table)
+    progress.report("history_seed_files", step="reset_tokens")
     conn.execute("DELETE FROM pg_temp._swingset_history_tokens")
+    file_tokens = 0
     for name, path in (files or {}).items():
         if (
             name.startswith(
@@ -564,45 +706,57 @@ def select_history(conn: Any, *, files: Mapping[str, Path] | None = None) -> dic
             import gzip
 
             opener = gzip.open if name.startswith("objects/label_body/") else open
+            progress.report("history_seed_files", step="read_file")
             with opener(path, "rb") as stream:
-                _tokens(conn, iter(lambda: stream.read(1 << 16), b""))
-    edges = [*_foreign_edges(conn), *_OWNERSHIP, *_SOFT]
-    while True:
-        added = 0
-        for source, target, local, remote in edges:
-            added += _insert(conn, target, _edge_select(source, target, local, remote))
-        for table in schema.reference_manifest()["tables"]:
-            _json_rows(conn, table)
-        for table, column in JSON_ID_TARGETS:
-            added += _insert(
-                conn,
-                table,
-                f'SELECT t."{column}" FROM {schema.qualified(table)} t JOIN pg_temp._swingset_history_tokens token ON token.token=t."{column}"',
+                inserted = _tokens(conn, iter(lambda: stream.read(1 << 16), b""))
+            file_tokens += inserted
+            progress.unique_tokens_inserted += inserted
+            progress.seed_files_completed += 1
+    progress.report("history_discovery", step="load_edges")
+    edges = dict.fromkeys([*_foreign_edges(conn), *_OWNERSHIP, *_SOFT])
+    round_id = 0
+    while active or file_tokens:
+        progress.discovery_round = round_id
+        following: set[str] = set()
+        new_tokens = file_tokens
+        file_tokens = 0
+        for table in sorted(active):
+            progress.report("history_discovery", step="json", table=table)
+            new_tokens += _json_rows(
+                conn, table, round_id=round_id, token_round=round_id, progress=progress
             )
-        for pack_table, kind in (
-            ("source_generation_packs", "parse_body"),
-            ("label_body_packs", "label_body"),
-        ):
-            added += _insert(
-                conn,
-                "objects",
-                f"SELECT o.class,o.digest FROM ops.objects o JOIN {schema.qualified(pack_table)} p ON p.pack_digest=o.digest JOIN {marker(pack_table)} h USING(generation_id) WHERE o.class='{kind}'",
+
+        for source, target, query in _round_queries(edges, active, round_id, bool(new_tokens)):
+            progress.edge("history_discovery", source, target)
+            started = time.monotonic()
+            inserted = _insert(conn, target, query, round_id + 1)
+            progress.retained_keys += inserted
+            if inserted:
+                following.add(target)
+            logger.info(
+                "History round %d %s -> %s added %d keys in %.3fs",
+                round_id,
+                source,
+                target,
+                inserted,
+                time.monotonic() - started,
             )
-        added += _insert(
-            conn,
-            "objects",
-            f"SELECT o.class,o.digest FROM ops.objects o JOIN derive.derivation_generations g ON g.output_digest=o.digest JOIN {marker('derivation_evicted')} h USING(generation_id) WHERE o.class='derivation_output'",
-        )
-        if added == 0:
-            break
-    assert_closed(conn)
-    return {
-        table: int(conn.execute(f"SELECT count(*) FROM {marker(table)}").fetchone()[0])
-        for table in schema.reference_manifest()["tables"]
-    }
+        active = following
+        progress.report("history_discovery", step="round_complete")
+        round_id += 1
+    progress.report("history_closure", step="load_edges")
+    assert_closed(conn, progress=progress)
+    counts = {}
+    for table in schema.reference_manifest()["tables"]:
+        progress.report("history_closure", step="count_table", table=table)
+        counts[table] = int(conn.execute(f"SELECT count(*) FROM {marker(table)}").fetchone()[0])
+    progress.report("history_closure", step="complete")
+    return counts
 
 
-def assert_closed(conn: Any, *, after_rebuild: bool = False) -> None:
+def assert_closed(
+    conn: Any, *, after_rebuild: bool = False, progress: _HistoryProgress | None = None
+) -> None:
     """An independent anti-join fails if any declared reference leaves history."""
     for source, target, local, remote in [*_foreign_edges(conn), *_OWNERSHIP, *_SOFT]:
         if after_rebuild and (source, target) == ("source_generations", "source_equivalences"):
@@ -611,6 +765,8 @@ def assert_closed(conn: Any, *, after_rebuild: bool = False) -> None:
             continue
         if after_rebuild and set(local).issubset(MUTABLE_FIELDS.get(source, ())):
             continue  # Existing writers may advance this anchor to a new live row.
+        if progress is not None:
+            progress.edge("history_closure", source, target)
         query = _edge_select(source, target, local, remote)
         columns = keys(target)
         match = " AND ".join(f'needed."{name}"=kept."{name}"' for name in columns)
@@ -622,6 +778,8 @@ def assert_closed(conn: Any, *, after_rebuild: bool = False) -> None:
         ):
             raise RuntimeError(f"history reference leaves the backup: {source} -> {target}")
     for table, column in JSON_ID_TARGETS:
+        if progress is not None:
+            progress.edge("history_closure", "tokens", table)
         if (
             conn.execute(
                 f'SELECT 1 FROM {schema.qualified(table)} t JOIN pg_temp._swingset_history_tokens token ON token.token=t."{column}" WHERE NOT {where(table, "t")} LIMIT 1'

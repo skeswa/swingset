@@ -474,6 +474,8 @@ def test_imported_run_restores_umask_handlers_and_timer(monkeypatch, tmp_path, f
     old_timer = signal.setitimer(signal.ITIMER_REAL, 60)
 
     class Job:
+        elapsed_waived = False
+
         def __init__(self, directory, review):
             assert directory == tmp_path and review == tmp_path / "review.json"
 
@@ -818,3 +820,13 @@ def test_all_four_link_sections_bind_exact_event_targets_and_retained_labels(col
             collector.verify_sections(path)
         assert "sections" not in collector.result
     assert collector.result["complete"] is False
+
+
+def test_admitted_capture_can_finish_after_old_deadline(collector, monkeypatch):
+    collector.elapsed_waived = True
+    collector.result["complete"] = True
+    monkeypatch.setattr(capture.time, "monotonic", lambda: collector.started + 800)
+    collector.finish()
+    result = json.loads((collector.output / "result.json").read_text())
+    assert result["complete"] and not result["overall_alarm_fired"]
+    assert result["seconds"] == 800

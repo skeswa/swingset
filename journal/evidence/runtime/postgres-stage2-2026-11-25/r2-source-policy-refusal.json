@@ -1,0 +1,83 @@
+{
+  "actor": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+  "actor_public_only_diagnostic": {
+    "cause_gate": [
+      [
+        "load",
+        53
+      ]
+    ],
+    "cause_type": "ValueError",
+    "gate": [
+      [
+        "<module>",
+        45
+      ],
+      [
+        "actor",
+        30
+      ],
+      [
+        "load",
+        92
+      ]
+    ],
+    "kind": "EnvironmentRefused",
+    "provider_calls": 0
+  },
+  "admitted_objects": 45,
+  "capacity_review_sha256": "3d530fe496b83df686bbbd021f3bc666b7c146bead1f7de10dff8cf9812dee72",
+  "cause": "The stock Policy.load rejected an empty rehearsal database registry before constructing the provider client.",
+  "completed_objects": 0,
+  "create_review_sha256": "e8c8cde853db821c874cd302be4fcce98a862c11b395750b78a8c273de4f1073",
+  "create_stdout_sha256": "80089926a3b03a4b3bd88122159821895cf66ab4804e4aba90581e0b863e5f1c",
+  "credential_values_emitted": false,
+  "first_transport": {
+    "at": "2026-11-25T02:35:57.029628+00:00",
+    "exit": 1,
+    "stderr_bytes": 0,
+    "stdout_sha256": "10fe969520517dd5a20b2a8212718ab14629308afcc18965a3555d2188ed85f3"
+  },
+  "host_public_only_diagnostic": {
+    "credential_boundary_reached": true,
+    "provider_calls": 0
+  },
+  "installed_policy": {
+    "backup_target_equal": true,
+    "bytes": 335,
+    "credential_reads": 0,
+    "database_id_count": 0,
+    "device": 2050,
+    "expected_proxy": true,
+    "gid": 1000,
+    "inode": 17726177,
+    "keys": [
+      "backup_bucket",
+      "backup_endpoint",
+      "branch",
+      "database_ids",
+      "dataset",
+      "mock_origins",
+      "proxy_url"
+    ],
+    "live_repository": false,
+    "mock_origin_count": 1,
+    "mode": 420,
+    "policy_sha256": "2334f1450e4283b3ceb189a3fb4fc6e0ea3f1077f6f385dc82d857bb6893020f",
+    "provider_calls": 0,
+    "shared_id_registered": false,
+    "uid": 1000,
+    "writes": 0
+  },
+  "installed_policy_proof_sha256": "014cfaec1f281713e4ac85822f7f5859dea008aa79bdc8d3a9b7639d762258cf",
+  "process": {
+    "authorized": true,
+    "pid": 908647,
+    "started": "2026-11-25T02:34:25.130131439Z",
+    "status": "running"
+  },
+  "provider_writes": 0,
+  "read_batch_review_sha256": "42216c5372bafe01b239c42e16db9c105dc55d64bccb119bb782822263e0b01f",
+  "read_children_dispatched": 1,
+  "server_projected_credential_frame": true
+}

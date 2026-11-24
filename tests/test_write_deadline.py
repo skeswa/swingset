@@ -288,6 +288,9 @@ def test_timed_out_derivation_backs_off_while_independent_output_commits(tmp_pat
             "INSERT INTO meta (key, value) VALUES (%s, 'selected')", (unit.unit_id,)
         )
         if unit == slow:
+            # The write's normal handler is already installed. Shorten only
+            # this body's timer, leaving admission and retry recording alone.
+            signal.setitimer(signal.ITIMER_REAL, 0.03)
             while True:
                 pass
         from swingset.state import derivations
@@ -305,10 +308,7 @@ def test_timed_out_derivation_backs_off_while_independent_output_commits(tmp_pat
     with open_database(tmp_path) as db:
         run = db.start_run(clock.now())
         enqueue(db.connection, [slow, healthy], enqueued_at=clock.now().isoformat())
-        # Only the slow operation receives the injected deadline.
-        with monkeypatch.context() as forced_timeout:
-            forced_timeout.setattr(write_deadline, "WRITE_SECONDS", 0.03)
-            outcome = derive_one(db, Archive(tmp_path), slow, bundle, clock, run)
+        outcome = derive_one(db, Archive(tmp_path), slow, bundle, clock, run)
         assert outcome.failed and outcome.reason == "write_deadline_exceeded"
         assert not derive_one(db, Archive(tmp_path), healthy, bundle, clock, run).failed
         assert db.connection.execute("SELECT 1 FROM meta WHERE key = 'slow'").fetchone() is None
@@ -339,7 +339,6 @@ def test_timed_out_derivation_backs_off_while_independent_output_commits(tmp_pat
         # each consecutive overrun doubles the wait (D-0198).
         clock.sleep(15 * 60)
         assert next_work(db.connection, "project", now=clock.now()) == slow
-        monkeypatch.setattr(write_deadline, "WRITE_SECONDS", 0.03)
         assert derive_one(db, Archive(tmp_path), slow, bundle, clock, run).reason == (
             "write_deadline_exceeded"
         )

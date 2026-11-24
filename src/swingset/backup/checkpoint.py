@@ -7,7 +7,10 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from swingset.state.rehearsal_write import Workload
 
 from swingset.build.files import canonical_json, durable_write, fsync_dir, sha256_file
 from swingset.clock import Clock
@@ -241,7 +244,7 @@ def _install_checkpoint(
 def restore_from_checkpoint(
     checkpoint: Path,
     state_dir: Path,
-    hub: Hub,
+    hub: Hub | None,
     clock: Clock,
     *,
     lock_timeout: float,
@@ -249,6 +252,8 @@ def restore_from_checkpoint(
     owner_dsn: str | None = None,
     environment: str = "dev",
     defer_activation: bool = False,
+    workload: Workload | None = None,
+    hub_factory: Callable[[engine.Connection], Hub] | None = None,
 ) -> None:
     from swingset.state.control_lock import control_lock
     from swingset.state.rwlock import exclusive
@@ -270,8 +275,11 @@ def restore_from_checkpoint(
         raise CheckpointError(
             "restore target contains active or interrupted state; use a fresh database and volume"
         )
-    with owner(state_dir, owner_dsn) as conn:
-        held = exclusive(state_dir, connection=conn, timeout=lock_timeout, clock=clock)
+    with owner(
+        state_dir, owner_dsn, **({"workload": workload} if workload is not None else {})
+    ) as conn:
+        timeout = None if workload is not None and lock_timeout > 0 else lock_timeout
+        held = exclusive(state_dir, connection=conn, timeout=timeout, clock=clock)
         try:
             with control_lock(state_dir, connection=conn, timeout=lock_timeout):
                 durable_write(state_dir / "RESTORE_PENDING", b"verification pending\n")
@@ -283,7 +291,10 @@ def restore_from_checkpoint(
                     environment=environment,
                 )
             if not defer_activation:
-                verify_restored_public(state_dir, hub, connection=conn)
+                remote = hub_factory(conn) if hub_factory is not None else hub
+                if remote is None:
+                    raise ValueError("restore activation requires an explicit hub")
+                verify_restored_public(state_dir, remote, connection=conn)
                 activate_restored_state(state_dir, connection=conn, locks=held, clock=clock)
         finally:
             held.release()

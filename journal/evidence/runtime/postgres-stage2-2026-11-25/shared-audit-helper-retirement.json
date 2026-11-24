@@ -1,0 +1,23 @@
+{
+  "operation": "Retire four exited hold helpers to admit the shared database audit",
+  "at": "2026-11-25T01:01:36.122606+00:00",
+  "command": [
+    "docker",
+    "rm",
+    "1f3cfbd46790b461a5ea8c2e3237ad725d656e72f0ceab6fe58012ff78894162",
+    "19c41ca5dd5ff81905d72835b3f4576e755575e000b9a64f3c3bcca55e0cc259",
+    "6726b70017b3bb539ffe3a63c46231d239e77e8b04be464741cb980990c23e70",
+    "3fe65be6a3644f7ae1c9fb5fe8c501b5466b1eb85919b2410c08edb3da11c1b5"
+  ],
+  "exit_code": 0,
+  "status_limit_bytes": 262144,
+  "available_before_bytes": 585,
+  "available_after_bytes": 2002,
+  "required_bytes": 1710,
+  "other_containers_volumes_images_and_archives_unchanged": true,
+  "source_bytes": 38409934515,
+  "source_sessions": 0,
+  "independent_review_sha256": "fbdd3c78e8d8001b7ada10646316771b11fe607b08f16109cc0ad86e58c8bdc8",
+  "effect_sha256": "47d2774b7903056f6d9712815d701064368fea6594b41866733afce49e30e670",
+  "post_sha256": "1293194bb960285784bbdecdd947754792506a10b1db3a7e513a6de3f21fc6ad"
+}

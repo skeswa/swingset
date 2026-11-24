@@ -598,6 +598,20 @@ the output transaction. `state/queue.py` owns the policy.
 | `process_interrupted` (the unit's process died)                                                                 | `ready`                  | 15 min × 2^(n−1), at most 6 h  | at 3, for 7 days  |
 | `publication_fenced`, `write_lock_timeout`                                                                      | `ready`, count unchanged | 60 s                           | never             |
 
+The ordinary parse worker skips snapshots whose watch identifies a manual registry
+cross-check by all four fields: source `crosscheck`, kind `registry_dump`, method
+`MANUAL`, and parser `registry_crosscheck`. An imported queue can still contain
+these snapshots. Their queue entries and attempt history remain available for
+review and dedicated replay. [D-0097](../../journal/decisions/0097-keep-manual-registry-artifacts-on-their-replay-path.md).
+
+When parse admission finds that a newer snapshot has replaced the one it tried,
+it removes only the obsolete snapshot’s matching work token. The attempt stays
+in history as `admission_superseded`. Finishing that attempt preserves the
+newer snapshot’s queue entry. If extraction or parsing fails, the worker also
+checks whether the snapshot is still selected before recording the failure
+or changing the watch. An obsolete capture relinquishes its matching token.
+A selected capture keeps its failure evidence and the normal retry rules.
+
 A transient attempt's `retry_at` is the row's clock, so `attempts.eligible`
 and the queue agree; a new input fingerprint makes a quarantined unit
 eligible at once. `queue.wake` turns due `waiting_input` and `quarantined`
@@ -743,6 +757,11 @@ reporting metadata and never change membership identity or discovery age.
 records the implementation choice and its limits.
 
 ## Derivation generations (H15)
+
+The manual `parse`, `project` and `link` commands choose each job in a fresh
+read-only snapshot. Candidates can share scope lists and prerequisite checks
+while the command searches the queue. The snapshot closes before the worker
+admits the job and checks its current inputs and controls.
 
 Migration 14 adds a scope catalog, immutable derivation generations, retained
 output rows, and interned ordered dependency sets. Migration registers existing

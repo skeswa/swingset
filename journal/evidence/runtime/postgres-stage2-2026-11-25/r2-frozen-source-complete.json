@@ -1,0 +1,37 @@
+{
+  "archive_worker": "047925b24029da2ea5f946a512608f8def0027a3ae763d5ff55dd6d61873f5d2",
+  "bucket": "swingset-backups",
+  "catalog_sha256": "290ffe6575ba43b3d061177f44758715548180ee1e7932d0f0002f37fa990425",
+  "closed_at": "2026-11-25T03:51:42.467672+00:00",
+  "commands": [
+    "ListObjectsV2 and HEAD on admitted exact keys",
+    "one conditional PutObject If-None-Match:* per absent key",
+    "HEAD and full GetObject If-Match:ETag per key",
+    "ListObjectsV2 closing exact catalog"
+  ],
+  "conditional_writes": 45,
+  "content": {
+    "bytes": 16082378008,
+    "database_parts": 2,
+    "index": 1,
+    "manifest": 1,
+    "segments": 41
+  },
+  "deletes": 0,
+  "detailed_seal_sha256": "3c837ed8e9f4be28abad812dbd88816024b4af6ddcc1203d3574e81c1f7d8594",
+  "elapsed_seconds_from_first_write": 3739.697,
+  "first_write_dispatched_at": "2026-11-25T02:49:22.770775+00:00",
+  "format": "stage2-r2-frozen-source-archive-complete-v1",
+  "independent_review_sha256": "d0985571422e11effed4993ab47877f6f2ec26bd66724d378871c1d7b831a9d2",
+  "manifest_sha256": "d7cf3d6b33983191b7b7d217b77ff8657d9a6e739fb0a91a5c456f9b95bb0b68",
+  "native_backup_sets_created": 0,
+  "original_source_sha256": "21f1ae5b97b163e47c33be0c6f63627f796a075ba14abc48176fce03c07f2ded",
+  "overwrites": 0,
+  "policy_sha256": "90109a334a1854e2a7012a80d175a6cc12f4448c2a781b210042d1996f5a62a4",
+  "prefix": "_stage2/source-artifacts/20261105/legacy/d7cf3d6b33983191b7b7d217b77ff8657d9a6e739fb0a91a5c456f9b95bb0b68",
+  "private_dataset_published": false,
+  "production_deployed": false,
+  "projection_sha256": "eedeba33a18fa802ce246c487b11906408457a7ff9056088818fb8c16bcfb86f",
+  "result": "all 45 original files matched their ETag-pinned full downloads and closing catalog",
+  "transport_exit": 0
+}

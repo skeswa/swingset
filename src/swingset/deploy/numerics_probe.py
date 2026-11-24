@@ -62,6 +62,8 @@ OWNED_FORMAT = '{"Id":{{json .Id}},"Image":{{json .Image}},"Name":{{json .Name}}
 
 
 class _Probe:
+    elapsed_waived = False
+
     def __init__(self, directory: Path, review_path: Path) -> None:
         self.started = time.monotonic()
         self.phase = "main"
@@ -89,9 +91,13 @@ class _Probe:
             "supervisor_sha256"
         ] == sha(supervisor_bytes(Path(__file__)))
         assert review["execution_authorized_by_root"] is True
-        assert dt.datetime.fromisoformat(review["expires_at"]) > dt.datetime.now(
-            dt.UTC
-        ) + dt.timedelta(seconds=120)
+        self.elapsed_waived = p.get("stage2_elapsed_work_limits_waived", False)
+        assert type(self.elapsed_waived) is bool
+        assert review.get("stage2_elapsed_work_limits_waived", False) is self.elapsed_waived
+        margin = 0 if self.elapsed_waived else 120
+        assert dt.datetime.fromisoformat(review["expires_at"]) > (
+            dt.datetime.now(dt.UTC) + dt.timedelta(seconds=margin)
+        )
         for name, key in [("numerics.py", "module_sha256"), ("input.json", "input_sha256")]:
             assert sha(read(directory / name, 67108864, 0o644, 1000)) == p[key] == review[key]
         assert (
@@ -102,6 +108,7 @@ class _Probe:
         self.result: dict[str, Any] = {
             "format": "swingset-pure-numerics-operation-v1",
             "complete": False,
+            "stage2_elapsed_work_limits_waived": self.elapsed_waived,
             "policy_sha256": sha(self.policy_raw),
             "review_sha256": sha(self.review_raw),
             "nonce": p["nonce"],
@@ -170,10 +177,13 @@ class _Probe:
         os.close(fd)
 
     def command(self, argv: list[str], timeout: float = 5, limit: int = 1048576) -> bytes:
-        remaining = (120 if self.phase == "cleanup" else 90) - (time.monotonic() - self.started)
-        if remaining <= 0:
-            raise TimeoutError("Overall numerical operation deadline")
-        v = subprocess.run(argv, capture_output=True, timeout=min(timeout, remaining), check=False)
+        transport_timeout = None if self.elapsed_waived else timeout
+        if transport_timeout is not None:
+            remaining = (120 if self.phase == "cleanup" else 90) - (time.monotonic() - self.started)
+            if remaining <= 0:
+                raise TimeoutError("Overall numerical operation deadline")
+            transport_timeout = min(transport_timeout, remaining)
+        v = subprocess.run(argv, capture_output=True, timeout=transport_timeout, check=False)
         assert len(v.stdout) <= limit and len(v.stderr) <= 16384
         if v.returncode:
             raise RuntimeError("Owned numerical operation command failed")
@@ -184,7 +194,9 @@ class _Probe:
         return value
 
     def guards(self, initial: bool = False) -> None:
-        assert time.monotonic() - self.started < (120 if self.phase == "cleanup" else 90)
+        assert self.elapsed_waived or time.monotonic() - self.started < (
+            120 if self.phase == "cleanup" else 90
+        )
         for pin in self.policy["protected12"]:
             v = self.public(pin["id"])
             assert not v["paused"] and {k: v[k] for k in pin} == pin
@@ -213,9 +225,10 @@ class _Probe:
             all(hold[k] == v for (k, v) in self.policy["hold_identity"].items())
             and hold["review_at"] == self.policy["hold_review_at"]
         )
-        assert (
-            dt.datetime.fromisoformat(hold["review_at"]) - dt.datetime.now(dt.UTC)
-        ).total_seconds() > (900 if initial else 0)
+        if not self.elapsed_waived or initial:
+            assert (
+                dt.datetime.fromisoformat(hold["review_at"]) - dt.datetime.now(dt.UTC)
+            ).total_seconds() > (900 if initial and not self.elapsed_waived else 0)
         status = json.loads(read(app / "authorization/containers.json", uid=0))
         assert (
             0 <= time.time() - status["utc"] < 90
@@ -434,24 +447,32 @@ class _Probe:
             self.cold(v)
             began = time.monotonic()
             self.phase = "probe"
-            probe_budget = min(10, 90 - (began - self.started))
-            assert probe_budget > 0
-            signal.setitimer(signal.ITIMER_REAL, probe_budget)
+            deadline = None
+            if not self.elapsed_waived:
+                probe_budget = min(10, 90 - (began - self.started))
+                assert probe_budget > 0
+                signal.setitimer(signal.ITIMER_REAL, probe_budget)
+                deadline = began + probe_budget
             self.command(["docker", "start", self.cid])
-            deadline = began + probe_budget
+            next_guard = began + 10
             while True:
                 v = self.owned()
                 s = v["State"]
                 assert not s["Paused"] and (not s["OOMKilled"]) and (v["RestartCount"] == 0)
-                if time.monotonic() >= deadline:
+                now = time.monotonic()
+                if deadline is not None and now >= deadline:
                     raise TimeoutError("Pure numerical probe exceeded10seconds")
+                if self.elapsed_waived and now >= next_guard:
+                    self.guards()
+                    next_guard = now + 10
                 if not s["Running"]:
                     break
                 time.sleep(0.1)
             self.phase = "main"
-            remaining = 90 - (time.monotonic() - self.started)
-            assert remaining > 0
-            signal.setitimer(signal.ITIMER_REAL, remaining)
+            if not self.elapsed_waived:
+                remaining = 90 - (time.monotonic() - self.started)
+                assert remaining > 0
+                signal.setitimer(signal.ITIMER_REAL, remaining)
             self.result["probe_wall_seconds"] = round(time.monotonic() - began, 3)
             assert s["ExitCode"] == 0 and (not s["OOMKilled"]) and (s["Pid"] == 0)
             logs = self.command(["docker", "logs", self.cid], limit=1048576)
@@ -471,8 +492,9 @@ class _Probe:
             self.result["failure_phase"] = self.phase
         finally:
             self.phase = "cleanup"
-            remaining = 120 - (time.monotonic() - self.started)
-            signal.setitimer(signal.ITIMER_REAL, max(0.001, remaining))
+            if not self.elapsed_waived:
+                remaining = 120 - (time.monotonic() - self.started)
+                signal.setitimer(signal.ITIMER_REAL, max(0.001, remaining))
             self.result["stop_confirmation"] = "unknown"
             if self.cid is not None:
                 try:
@@ -510,14 +532,17 @@ class _Probe:
             except BaseException as error:
                 self.result["postcheck_error_type"] = type(error).__name__
                 self.result["complete"] = False
-            self.result["overall_deadline_exhausted"] = time.monotonic() - self.started >= 120
+            self.result["overall_deadline_exhausted"] = (
+                not self.elapsed_waived and time.monotonic() - self.started >= 120
+            )
             self.result["complete"] = self.result["complete"] and (
                 not self.result["overall_deadline_exhausted"]
             )
             self.result["seconds"] = round(time.monotonic() - self.started, 3)
             self.result["finished_at"] = dt.datetime.now(dt.UTC).isoformat()
             self.save("result.json", self.result)
-            signal.setitimer(signal.ITIMER_REAL, 0)
+            if not self.elapsed_waived:
+                signal.setitimer(signal.ITIMER_REAL, 0)
         return self.result
 
 
@@ -540,21 +565,27 @@ def run(directory: Path, review: Path) -> dict[str, Any]:
     def expired(signum: int, frame: Any) -> None:
         raise TimeoutError("Numerical operation deadline")
 
+    alarm_owned = False
     try:
         signal.signal(signal.SIGTERM, stopped)
-        signal.signal(signal.SIGALRM, expired)
-        signal.setitimer(signal.ITIMER_REAL, 90)
         probe = _Probe(directory, review)
         probe.started = started
+        if not probe.elapsed_waived:
+            alarm_owned = True
+            signal.signal(signal.SIGALRM, expired)
+            signal.setitimer(signal.ITIMER_REAL, 90)
         return probe.execute()
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        for sig, handler in handlers.items():
-            signal.signal(sig, handler)
-        if timer[0]:
-            signal.setitimer(
-                signal.ITIMER_REAL, max(0.000001, timer[0] - (time.monotonic() - started)), timer[1]
-            )
+        signal.signal(signal.SIGTERM, handlers[signal.SIGTERM])
+        if alarm_owned:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, handlers[signal.SIGALRM])
+            if timer[0]:
+                signal.setitimer(
+                    signal.ITIMER_REAL,
+                    max(0.000001, timer[0] - (time.monotonic() - started)),
+                    timer[1],
+                )
         os.umask(previous_umask)
 
 

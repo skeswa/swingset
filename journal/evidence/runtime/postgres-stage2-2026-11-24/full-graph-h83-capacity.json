@@ -1,0 +1,30 @@
+{
+  "operation": "Retire exited hold helpers to fit the next attended review",
+  "interval": "H83",
+  "observed_at": "2026-11-24T19:11:17.069992+00:00",
+  "verifier": "285613777b524d16e9f96d07e6915081f65b53a63fa80dc70a97f40c3ed67d8e",
+  "command": [
+    "docker",
+    "rm",
+    "35e1341b12ec092edb4e2f4a682863f66bf37372d9b401fb194987227d8724f8",
+    "37aef7ec82fb4434bee127f3dc446a38b702e80c3dda6144f5e770f50f0f6106"
+  ],
+  "exit": 0,
+  "number_of_helpers": 2,
+  "before_headroom": 567,
+  "measured_removal_bytes": 709,
+  "after_headroom": 1276,
+  "required_headroom": 965,
+  "other_inventory_preserved": true,
+  "archives_preserved": true,
+  "bounded_status_bytes": 260868,
+  "status_cap_bytes": 262144,
+  "checksums": {
+    "subject.json": "78ea3bb33e0d07d30538dd9bb9999ce6f6819f02d264cf542d02dd4aa5d26fae",
+    "admission/inventory.json": "e3e32e57f64f2be2a39dfaa1a0a176eda3a986349dfee97db2e79b36fe49f4e6",
+    "independent-action-review.json": "7e2913d5606f8fcb9e09f21325368f9fa0805d8dc6f141f7bb1fd9a948c24917",
+    "execution/result.json": "10735a1663acda18112b0ee44fafceabca7829bef3c8b9afc72ab06110234e3d",
+    "post/result.json": "c9e35048c7fb95c68294d69a4a51c98b487ba839dbf9f13a6186430630f52c03",
+    "independent-terminal-review.json": "b294103970c96fb6e082ebfd5a1b0689431ec2a3fe42d7d99c198d1f42b81c20"
+  }
+}

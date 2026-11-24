@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from types import FrameType
 
 from .engine import CommitUncertain, Connection, ConnectionLost, WriteTimeout
+from .rehearsal_write import elapsed_waived
 
 # A safety net, not the bound: every write is small by construction (I2), so
 # a firing is an alarm (D-0217). No unit gets a longer limit.
@@ -59,6 +60,11 @@ def bounded_write(conn: Connection, *, seconds: float | None = None) -> Iterator
     The caller begins its transaction before entering, so time spent waiting
     for another process's write is not counted against the bound (D-0215).
     """
+    if elapsed_waived(conn):
+        if seconds is not None:
+            raise ValueError("rehearsal workload conflicts with an explicit write deadline")
+        yield
+        return
     limit = WRITE_SECONDS if seconds is None else seconds
     if not math.isfinite(limit) or not 0 < limit <= WRITE_SECONDS:
         raise ValueError("write deadline must be positive and cannot exceed the worker bound")

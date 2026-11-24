@@ -241,7 +241,7 @@ def test_changed_utility_is_never_started_or_stopped(job, fault):
     assert not any(x[1] in {"start", "stop"} for x in backend.calls)
 
 
-@pytest.mark.parametrize("reason", ["peer", "disk", "deadline", "lost_start_ack"])
+@pytest.mark.parametrize("reason", ["peer", "disk", "lost_start_ack"])
 def test_failed_live_run_stops_only_its_bound_utility_without_retry(job, reason):
     instance, backend = job
     backend.finish_after = 10000
@@ -249,9 +249,6 @@ def test_failed_live_run_stops_only_its_bound_utility_without_retry(job, reason)
         backend.peer_failure = True
     elif reason == "disk":
         instance.free = lambda path: (199 if backend.started else 500) * 10**9
-    elif reason == "deadline":
-        backend.sleep = lambda seconds: None
-        instance.sleep = lambda seconds: backend.sleep(seconds) or setattr(backend, "now", 7200)
     else:
         backend.start_timeout = True
     result = instance.run()
@@ -259,7 +256,7 @@ def test_failed_live_run_stops_only_its_bound_utility_without_retry(job, reason)
     assert sum(x[1] == "start" for x in backend.calls) == 1
     assert sum(x[1] == "stop" for x in backend.calls) == 1
     assert all(x[-1] == APP for x in backend.calls if x[1] == "stop")
-    assert result.get("no_automatic_retry") or result["stop_reason"] == "7200-second deadline"
+    assert result["no_automatic_retry"]
 
 
 @pytest.mark.parametrize("exit_code,oom", [(1, False), (137, True)])
@@ -285,19 +282,19 @@ def test_existing_reservation_preserves_previous_receipt_and_never_repeats(job):
     assert not any(x[1] in {"start", "stop"} for x in backend.calls)
 
 
-def test_a_native_progress_stall_is_visible_before_the_deadline(job):
+def test_a_native_progress_stall_is_reported_without_stopping(job):
     instance, backend = job
-    backend.finish_after = 10000
+    backend.finish_after = 9
     instance.sleep = lambda seconds: setattr(backend, "now", backend.now + 3600)
     result = instance.run()
-    assert not result["complete"]
+    assert result["complete"]
     assert result["no_native_progress_for_60_minutes"]
-    assert result["stop_reason"] == "7200-second deadline"
+    assert not backend.stopped
 
 
 def test_preflight_table_progress_prevents_false_native_stall(job):
     instance, backend = job
-    backend.finish_after = 10000
+    backend.finish_after = 9
     original = instance.runner
 
     def advancing(argv, timeout):
@@ -314,7 +311,7 @@ def test_preflight_table_progress_prevents_false_native_stall(job):
     result = instance.run()
     assert result["import_progress"]["loaded_tables"] == 0
     assert not result["no_native_progress_for_60_minutes"]
-    assert result["stop_reason"] == "7200-second deadline"
+    assert not backend.stopped
 
 
 @pytest.mark.parametrize("deadline", [7201, 21601, True, float("inf")])
@@ -332,9 +329,10 @@ def test_unreviewed_deadline_is_rejected_before_docker(job, deadline):
     assert backend.calls == before
 
 
-def test_reviewed_full_size_deadline_is_bound_and_still_stops(job):
+@pytest.mark.parametrize("deadline", [None, 21600])
+def test_full_size_import_can_finish_past_legacy_deadline(job, deadline):
     instance, backend = job
-    policy = dict(instance.policy, import_deadline_seconds=21600)
+    policy = dict(instance.policy, import_deadline_seconds=deadline)
     path = instance.root / "larger-plan.json"
     path.write_text(json.dumps(policy))
     path.chmod(0o600)
@@ -348,10 +346,10 @@ def test_reviewed_full_size_deadline_is_bound_and_still_stops(job):
         sleep=lambda seconds: setattr(backend, "now", backend.now + 7200),
         free=lambda path: 300 * 10**9,
     )
-    backend.finish_after = 10000
+    backend.finish_after = 6
     result = bounded.run()
-    assert result["elapsed_seconds"] == 21600
-    assert result["stop_reason"] == "21600-second deadline" and backend.stopped
+    assert result["elapsed_seconds"] > 21600
+    assert result["complete"] and not backend.stopped
     assert len([call for call in backend.calls if call[1] == "start"]) == 1
 
 
@@ -452,7 +450,6 @@ def test_progress_timeout_retains_safe_action_and_current_terminal_state(job):
     assert result["docker_command_failure"] == {
         "action": "exec",
         "target": APP,
-        "timeout_seconds": 20,
         "error_type": "TimeoutExpired",
     }
     assert not result["state"]["Running"] and result["state"]["Pid"] == 0
@@ -487,7 +484,6 @@ def test_stop_inspection_failure_keeps_last_observation_and_terminal_unknown(job
     assert result["docker_command_failure"] == {
         "action": "exec",
         "target": APP,
-        "timeout_seconds": 20,
         "error_type": "TimeoutExpired",
     }
     assert sum(argv[1] == "start" for argv in backend.calls) == 1

@@ -10,6 +10,8 @@ import ipaddress
 import json
 import os
 import re
+import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -138,9 +140,21 @@ def authorize(identifier: str, operation: str, transport: object) -> None:
 class RehearsalHub(HuggingFaceHub, RehearsalIO):
     """A repository-bound adapter; the normal journal still governs publication."""
 
-    def __init__(self, *, token: str, api: Any = None) -> None:
+    def __init__(
+        self,
+        *,
+        token: str,
+        api: Any = None,
+        untimed_downloads: bool = False,
+        download_network: Path = Path("/run/swingset-config/network.json"),
+        download_authorization: Path = Path("/run/swingset-authorization"),
+    ) -> None:
         policy = Policy.load()
         super().__init__(policy.dataset, token=token, api=api, revision=policy.branch)
+        self._untimed_downloads = untimed_downloads
+        self._download_network = download_network
+        self._download_authorization = download_authorization
+        self._download_database: str | None = None
 
     def _require_target(self) -> None:
         from swingset.state.environment import EnvironmentRefused
@@ -151,6 +165,8 @@ class RehearsalHub(HuggingFaceHub, RehearsalIO):
 
     def authorize(self, database_id: str, operation: str) -> None:
         authorize(database_id, operation, self)
+        if self._untimed_downloads:
+            self._download_database = database_id
 
     def head(self) -> str | None:
         self._require_target()
@@ -162,6 +178,40 @@ class RehearsalHub(HuggingFaceHub, RehearsalIO):
 
     def download(self, name: str, commit: str) -> Path:
         self._require_target()
+        if self._untimed_downloads:
+            from huggingface_hub.errors import EntryNotFoundError
+
+            from swingset.state.environment import EnvironmentRefused
+
+            if self._download_database is None:
+                raise EnvironmentRefused("rehearsal download lacks its authorized database")
+            request = json.dumps(
+                {
+                    "database": self._download_database,
+                    "dataset": self.repo_id,
+                    "branch": self.revision,
+                    "name": name,
+                    "commit": commit,
+                    "token": self.token,
+                    "network": str(self._download_network),
+                    "authorization": str(self._download_authorization),
+                }
+            ).encode()
+            # The SDK download timeout constants belong only to this private child.
+            result = subprocess.run(
+                [sys.executable, "-I", "-B", "-m", "swingset.deploy.hf_download"],
+                input=request,
+                capture_output=True,
+                check=False,
+            )
+            if result.returncode == 2:
+                raise EntryNotFoundError("private rehearsal file is absent")
+            if result.returncode or result.stderr or not 0 < len(result.stdout) <= 8192:
+                raise RuntimeError("private rehearsal download failed")
+            path = Path(json.loads(result.stdout))
+            if not path.is_absolute() or not path.is_file():
+                raise RuntimeError("private rehearsal download returned an invalid cache file")
+            return path
         return super().download(name, commit)
 
     def inspect(self, commit: str) -> Any:

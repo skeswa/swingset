@@ -2383,3 +2383,67 @@ def test_the_calendar_contract_waits_for_the_cancelled_twins_switch(tmp_path, mo
                 evidence="review",
                 now="2026-10-16T00:00:00+00:00",
             )
+
+
+def test_extract_failure_for_obsolete_capture_does_not_block_or_change_watch(tmp_path):
+    from swingset.schedule.derive import derive_one
+
+    with open_database(tmp_path) as db:
+        c = Corpus(db)
+        accepted_ctx = c.snapshot("accepted")
+        accepted, _ = c.stage(accepted_ctx)
+        c.review(accepted)
+        assert c.admit(accepted) == "accepted"
+        old = c.snapshot("bad-old", b"<html>Unavailable</html>")
+        current = c.snapshot("bad-current", b"<html>Still unavailable</html>")
+        old_unit = WorkUnit("parse", "snapshot", old.snapshot_id)
+        current_unit = WorkUnit("parse", "snapshot", current.snapshot_id)
+
+        assert derive_one(db, c.archive, old_unit, None, c.clock, c.run).reason == (
+            "admission_superseded"
+        )
+        assert _rows(
+            c.conn,
+            "SELECT extract_status, parse_status FROM snapshots WHERE snapshot_id='bad-old'",
+        ) == ((None, None),)
+        assert _rows(
+            c.conn, "SELECT unit_id FROM pending_work WHERE stage='parse' ORDER BY unit_id"
+        ) == ((current.snapshot_id,),)
+        assert _rows(
+            c.conn, "SELECT outcome,reason_code FROM work_attempts WHERE unit_id='bad-old'"
+        ) == (("superseded", "admission_superseded"),)
+        assert _rows(c.conn, "SELECT COUNT(*) FROM source_generations") == ((1,),)
+
+        assert (
+            derive_one(db, c.archive, current_unit, None, c.clock, c.run).reason == "parse_failed"
+        )
+        assert _rows(
+            c.conn,
+            "SELECT extract_status, parse_status FROM snapshots WHERE snapshot_id='bad-current'",
+        ) == (("failed", "failed"),)
+        assert _rows(c.conn, "SELECT accepted_generation_id FROM source_units") == ((accepted,),)
+
+
+def test_obsolete_extract_failure_keeps_replacement_token(tmp_path, monkeypatch):
+    from swingset.schedule.derive import derive_one
+
+    with open_database(tmp_path) as db:
+        c = Corpus(db)
+        old = c.snapshot("bad-old", b"<html>Unavailable</html>")
+        c.snapshot("selected")
+        unit = WorkUnit("parse", "snapshot", old.snapshot_id)
+        replacement = "2099-01-01T00:00:00Z"
+        extract = RoundPage.extract
+
+        def requeue(page, body):
+            enqueue(c.conn, (unit,), enqueued_at=replacement)
+            return extract(page, body)
+
+        monkeypatch.setattr(RoundPage, "extract", requeue)
+        assert derive_one(db, c.archive, unit, None, c.clock, c.run).reason == (
+            "admission_superseded"
+        )
+        assert _rows(c.conn, "SELECT enqueued_at FROM pending_work WHERE unit_id='bad-old'") == (
+            (replacement,),
+        )
+        assert _rows(c.conn, "SELECT COUNT(*) FROM source_generations") == ((0,),)

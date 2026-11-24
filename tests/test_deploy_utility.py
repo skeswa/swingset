@@ -142,3 +142,71 @@ def test_operator_dispatches_release_through_the_real_cli(tmp_path, monkeypatch,
     finally:
         os.umask(previous_umask)
     assert dispatched == [("release", tmp_path, not publish)]
+
+
+def test_guarded_verifier_dispatch_carries_live_base_identity(private_credentials, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from swingset import cli
+    from swingset.state import engine, environment
+
+    actor = "9" * 64
+    name = "sst_copy_" + "e" * 24 + "_0"
+    uuid = "e9159da7-345b-4a93-95f0-1f190683f20d"
+
+    @contextmanager
+    def connect(dsn, *, read_only):
+        assert read_only
+        yield SimpleNamespace(
+            info=SimpleNamespace(dbname=name),
+            execute=lambda sql: SimpleNamespace(fetchone=lambda: (16396,)),
+        )
+
+    monkeypatch.setattr(engine, "connect", connect)
+    monkeypatch.setattr(environment, "identity", lambda _: environment.Identity("dev", uuid))
+    monkeypatch.setattr(
+        runtime, "authorized", lambda *args, **kwargs: {"role": "verifier", "container_id": actor}
+    )
+    monkeypatch.setattr(
+        utility.security,
+        "load",
+        lambda _: {
+            "deployment": "swingset-stage2-app-cc89f18f5c31",
+            "workers": {"verifier": {"database": "172.30.240.6"}},
+        },
+    )
+    monkeypatch.setenv("SWINGSET_ENV", "dryrun")
+    monkeypatch.setenv("SWINGSET_RUNTIME_IMAGE", "example.invalid/swingset@sha256:" + "1" * 64)
+
+    def cli_main(args, *, copy_admission):
+        assert args == ["verify-derivations", "--checkpoint", "/var/lib/swingset"]
+        assert (
+            copy_admission.container_id,
+            copy_admission.role,
+            copy_admission.source_database,
+            copy_admission.source_database_id,
+            copy_admission.source_oid,
+        ) == (actor, "verifier", name, uuid, 16396)
+        return 19
+
+    monkeypatch.setattr(cli, "main", cli_main)
+    old = os.umask(0o077)
+    try:
+        assert (
+            utility.main(
+                [
+                    "--role",
+                    "verifier",
+                    "--secrets",
+                    str(private_credentials),
+                    "--",
+                    "verify-derivations",
+                    "--checkpoint",
+                    "/var/lib/swingset",
+                ]
+            )
+            == 19
+        )
+    finally:
+        os.umask(old)

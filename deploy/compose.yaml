@@ -187,7 +187,18 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    command: [python, -m, swingset.deploy.relay, --target, "${SWINGSET_SHARED_POSTGRES_SERVICE:?}"]
+    command:
+      [
+        python,
+        -m,
+        swingset.deploy.relay,
+        --target,
+        "${SWINGSET_SHARED_POSTGRES_SERVICE:?}",
+        --stage2-network-policy,
+        /run/swingset-config/network.json,
+      ]
+    volumes:
+      - ${SWINGSET_CONFIG_DIRECTORY:?}/network.json:/run/swingset-config/network.json:ro
     networks:
       workers: { ipv4_address: "${SWINGSET_DATABASE_RELAY_IP:?}" }
       dokploy-network: {}

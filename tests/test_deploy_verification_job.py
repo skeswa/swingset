@@ -415,19 +415,16 @@ def test_input_profile_supervisor_owns_only_its_bounded_readonly_diagnostic(grap
     elif fault == "graph_command":
         backend.application["Config"]["Cmd"] = list(COMMAND)
     elif fault == "deadline":
-        backend.finish_after = 100000
-        instance.sleep = lambda seconds: setattr(backend, "now", 3600)
+        instance.sleep = lambda seconds: setattr(backend, "now", 3601)
     result = instance.run()
     if fault in {"writable_base", "graph_command"}:
         assert not result["complete"]
         assert not any(x[1] in {"start", "stop"} for x in backend.calls)
     else:
         assert sum(x[1] == "start" for x in backend.calls) == 1
-        assert result["complete"] == (fault is None)
+        assert result["complete"]
         assert "not a graph proof" in result["limits"]
-        assert [x[-1] for x in backend.calls if x[1] == "stop"] == (
-            [APP] if fault == "deadline" else []
-        )
+        assert not any(x[1] == "stop" for x in backend.calls)
         assert (instance.root / "profile-supervisor-result.json").is_file()
 
 
@@ -456,7 +453,7 @@ def test_input_profile_supervisor_refuses_wider_review_or_policy(graph, fault):
 
 
 @pytest.mark.parametrize(
-    "fault", ["shared_secret", "partial_graph", "ambient_secret", "capacity", "expired_hold"]
+    "fault", ["shared_secret", "partial_graph", "ambient_secret", "capacity", "changed_hold"]
 )
 def test_unsafe_verifier_is_refused_before_start(graph, fault):
     instance, backend, files = graph
@@ -476,13 +473,13 @@ def test_unsafe_verifier_is_refused_before_start(graph, fault):
     else:
         path = str(instance.app / "holds/stage2-import.json")
         hold = json.loads(files[path])
-        hold["review_at"] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        hold["owner"] = "another owner"
         files[path] = json.dumps(hold).encode()
     assert not instance.run()["complete"]
     assert not any(x[1] in {"start", "stop"} for x in backend.calls)
 
 
-@pytest.mark.parametrize("fault", ["peer", "wrong_identity", "deadline", "lost_start_ack"])
+@pytest.mark.parametrize("fault", ["peer", "wrong_identity", "lost_start_ack"])
 def test_live_failure_stops_only_the_owned_verifier_without_retry(graph, fault):
     instance, backend, _ = graph
     backend.finish_after = 100000
@@ -490,14 +487,23 @@ def test_live_failure_stops_only_the_owned_verifier_without_retry(graph, fault):
         backend.peer_failure = True
     elif fault == "wrong_identity":
         backend.bad_identity = True
-    elif fault == "deadline":
-        instance.sleep = lambda seconds: setattr(backend, "now", 86400)
     else:
         backend.start_timeout = True
     result = instance.run()
     assert not result["complete"] and backend.stopped
     assert sum(x[1] == "start" for x in backend.calls) == 1
     assert [x[-1] for x in backend.calls if x[1] == "stop"] == [APP]
+
+
+def test_overdue_review_and_legacy_deadline_do_not_stop_valid_graph(graph):
+    instance, backend, files = graph
+    path = str(instance.app / "holds/stage2-import.json")
+    hold = json.loads(files[path])
+    hold["review_at"] = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    files[path] = json.dumps(hold).encode()
+    instance.sleep = lambda seconds: setattr(backend, "now", backend.now + 86401)
+    assert instance.run()["complete"]
+    assert not backend.stopped
 
 
 def test_existing_reservation_is_never_replayed(graph):
@@ -542,9 +548,9 @@ def test_positive_but_wrong_network_inode_is_refused(graph):
 
 
 @pytest.mark.parametrize("slow", ["logs", "inode"])
-def test_startup_subprocess_crossing_120_seconds_is_refused(graph, slow):
+def test_startup_subprocess_crossing_120_seconds_is_accepted(graph, slow):
     instance, backend, _ = graph
-    backend.finish_after = 100000
+    backend.finish_after = 100
     original = instance.runner
 
     def delayed(argv, timeout):
@@ -555,14 +561,14 @@ def test_startup_subprocess_crossing_120_seconds_is_refused(graph, slow):
 
     instance.runner = delayed
     result = instance.run()
-    assert not result["complete"] and backend.stopped
-    assert "verified_startup_identity" not in result
+    assert result["complete"] and not backend.stopped
+    assert "verified_startup_identity" in result
 
 
 @pytest.mark.parametrize("late", ["proof", "identity"])
-def test_valid_startup_arriving_after_120_seconds_is_refused(graph, monkeypatch, late):
+def test_valid_startup_arriving_after_120_seconds_is_accepted(graph, monkeypatch, late):
     instance, backend, _ = graph
-    backend.finish_after = 100000
+    backend.finish_after = 100
     if late == "proof":
         original_bytes = verification_job.root_bytes
 
@@ -583,9 +589,8 @@ def test_valid_startup_arriving_after_120_seconds_is_refused(graph, monkeypatch,
 
         instance.runner = delayed_logs
     result = instance.run()
-    assert not result["complete"] and backend.stopped
-    assert "verified_startup_identity" not in result
-    assert [x[-1] for x in backend.calls if x[1] == "stop"] == [APP]
+    assert result["complete"] and not backend.stopped
+    assert "verified_startup_identity" in result
 
 
 def test_duplicate_statistics_labels_reproduce_wait_failure_and_named_fields_work(tmp_path):
