@@ -479,3 +479,35 @@ def test_cleanup_failure_closes_socket_without_masking_original_error(
         assert conn.closed and not conn._session_locks
     finally:
         database.close()
+
+
+def test_copy_in_sends_each_step_before_taking_more(tmp_path, monkeypatch):
+    """A slow server must not make COPY data pile up in client memory.
+
+    On Linux the driver queues each block without sending it. The test
+    forces that mode, so it also guards the fix on a Mac.
+    """
+    import psycopg._copy
+
+    from swingset.state.engine import copy_in
+
+    monkeypatch.setattr(psycopg._copy, "PREFER_FLUSH", False)
+    drains = []
+    drain = copy_in.SteadyWriter.drain
+
+    def counted(writer):
+        drain(writer)
+        drains.append(writer.connection.pgconn.flush())
+
+    monkeypatch.setattr(copy_in.SteadyWriter, "drain", counted)
+    line = b"x" * 1023 + b"\n"
+    with open_database(tmp_path) as database:
+        with database.transaction() as conn:
+            conn.execute("CREATE TEMP TABLE copied(body text) ON COMMIT DROP")
+            with copy_in.steady_copy(conn.cursor(), "COPY copied FROM STDIN") as target:
+                for _ in range(1024):
+                    target.write(line)
+            row = conn.execute("SELECT count(*), sum(length(body)) FROM copied").fetchone()
+            assert tuple(row) == (1024, 1024 * 1023)
+    # One drain per 64 KiB step, and libpq held nothing after each one.
+    assert drains == [0] * (1024 * 1024 // copy_in.STEP)

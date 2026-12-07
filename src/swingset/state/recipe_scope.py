@@ -129,6 +129,7 @@ EXCLUDED: dict[str, str] = {
     "publish/service.py": "publication orchestration and its pre-push backup; derivations read only journal metadata",
     "publish/huggingface.py": "external dataset repository transport",
     "state/history_catalog.py": "filtered backup classification and exact restore audit",
+    "state/engine/copy_in.py": "COPY writer for operator backup, import and copies",
     "state/postgres_backup.py": "operator history COPY backup and restore",
     "state/postgres_copy.py": "isolated verification database copies",
     "state/checkpoint_binding.py": "read-only checkpoint identity and input-acceptance proof; not a derivation",

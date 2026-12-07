@@ -27,6 +27,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from . import postgres_schema as schema
 from .engine import Connection, resolve_control_dsn, resolve_dsn, write_settings
+from .engine.copy_in import steady_copy
 from .environment import identity
 from .rehearsal_write import _admitted_session, _session_timeouts
 
@@ -619,7 +620,7 @@ class Copies:
                         psycopg.Cursor(source) as reader,
                         destination.cursor() as writer,
                         reader.copy(read) as output,
-                        writer.copy(write) as target,
+                        steady_copy(writer, write) as target,
                     ):
                         for block in output:
                             target.write(block)

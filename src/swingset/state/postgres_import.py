@@ -24,6 +24,7 @@ from typing import Any
 from uuid import UUID
 
 from . import postgres_schema as schema
+from .engine.copy_in import steady_copy
 
 CHUNK = 1024 * 1024
 LARGE = 256 * 1024
@@ -683,12 +684,13 @@ def _load_checked(
             ]
             with conn.transaction():
                 conn.execute("TRUNCATE " + schema.qualified(table))
-                with conn.cursor().copy(
+                with steady_copy(
+                    conn.cursor(),
                     "COPY "
                     + schema.qualified(table)
                     + " ("
                     + ",".join(map(_quote, columns))
-                    + ") FROM STDIN WITH(FORMAT text)"
+                    + ") FROM STDIN WITH(FORMAT text)",
                 ) as copy:
                     for cells in _sqlite_rows(reader, table, physical=True):
                         for index, cell in enumerate(cells):

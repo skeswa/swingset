@@ -31,6 +31,7 @@ from swingset.fetch.archive import Archive, canonical, durable_write
 from . import history_catalog as history
 from . import postgres_copy_codec, postgres_files
 from . import postgres_schema as schema
+from .engine.copy_in import steady_copy
 from .postgres_import import Cell, _postgres_rows, _row_digest, _scalar, _update_cell_digest
 
 FORMAT = "swingset-postgres-history-v1"
@@ -215,7 +216,7 @@ def _copy_in(
 ) -> None:
     with (
         pa.input_stream(str(path), compression="zstd") as source,
-        conn.cursor().copy(statement) as target,
+        steady_copy(conn.cursor(), statement) as target,
     ):
         for block in _track_bytes(iter(lambda: source.read(1 << 16), b""), progress):
             target.write(block)
