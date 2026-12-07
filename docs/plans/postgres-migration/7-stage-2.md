@@ -2074,6 +2074,9 @@ checks are watched during every heavy step.
 
 ## Gate 2
 
+The [December 7 review](../../../journal/investigations/2026/stage-2-remaining-blockers-2026-12-07.md)
+lists what still blocks each bullet below, and which need an owner decision.
+
 - the import's audit passes, and the other apps stayed healthy;
 - the whole-graph verify covers every current unit with no failed units;
   every mismatch is explained or bound to the finite four-event owner
