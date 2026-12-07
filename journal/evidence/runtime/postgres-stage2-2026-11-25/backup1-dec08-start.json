@@ -1,0 +1,118 @@
+{
+  "operation": "Stage 2 Backup 1, December 8 run: image, policy and launch",
+  "kit": "reviewed scratch kit, operation 42950225868d; stages run once each in this order",
+  "review": "independent second-agent review accepted the fix, the image, each stage and the three local deletions; it required the backup and the graph check to run one after the other",
+  "source_revision": "source-sha256:fcbf7ccfd516eb441e308b3e68632cba5c849904e9ea565afe0eeeb253a2de82",
+  "image": {
+    "config": "sha256:2388752bc358adbd9092c0aa7be751ed995dab11a68f7035a8dce4cce28ec762",
+    "runtime_ref": "swingset-stage2-backup@sha256:15f8fb82116db867666d25e1000ec2f469fbf0319c07ad70de2bbd25761871f3",
+    "archive_sha256": "d1a50f80afa0b3367a1acc5fc8540e329adc2599b670cb367078e6ae1786518f",
+    "archive_bytes": 249029632,
+    "build_inputs_changed_from_prior_image": [
+      "src/swingset/state/engine/copy_in.py",
+      "src/swingset/state/postgres_backup.py",
+      "src/swingset/state/postgres_copy.py",
+      "src/swingset/state/postgres_import.py",
+      "src/swingset/state/recipe_scope.py"
+    ],
+    "loaded": "Started at 2026-12-08T15:01:10Z; Verified at 2026-12-08T15:01:15Z; Unchanged running containers: 13"
+  },
+  "local_memory_test": {
+    "image": "this image, unmodified",
+    "limit_bytes": 1073741824,
+    "rows": 2500000,
+    "peak_rss_mb": 115,
+    "exit": 0
+  },
+  "preflight": {
+    "backup1_exit": 1,
+    "backup1_finished": "2026-12-08T01:53:15.011742524Z",
+    "free_bytes": 552644210688,
+    "shared_clients": 0,
+    "shared_database_bytes": 40398542515,
+    "scratch_databases": {
+      "sst_copy_69e883f3dd9b43c5a4ab2468_0": "37590177459",
+      "sst_copy_c696fead2daf4d3c83adfbbe_0": "38409934515",
+      "sst_copy_fc7434f5c98f457d8dcb975a_0": "295786163"
+    },
+    "status_bytes": 257114,
+    "protected": 12,
+    "complete": true
+  },
+  "policy": {
+    "guardian": "bc0daa47f94f2227391e54812fe6287dff5fefb8bfef462fd4074af18151605f",
+    "old_policy_sha256": "3da6b18ae0cb517bb1bde06d0c7942ac48389fdf647c4a49deb099a1784d7747",
+    "policy_sha256": "e9a24a206908255a80fa84fa222446dd43220913973237015d3cd8886846d9ec",
+    "policy_file_sha256": "74c3bf525df5534fdd344b54e1b08178a87d7fa65c5b7df3cf49df9854fb093a",
+    "only_image_changed": true,
+    "complete": true
+  },
+  "checker": {
+    "name": "sst-b1-check-dec08fcbf7ccf",
+    "id": "c1123520c632874f4f61bf443f1c36a24116245b0a8e34f2ba904e6405ac2be1",
+    "utc": "2026-12-08T15:02:33Z",
+    "memory_limit_bytes": 1073741824,
+    "scratch_after_start": [
+      "sst_copy_69e883f3dd9b43c5a4ab2468_0",
+      "sst_copy_c696fead2daf4d3c83adfbbe_0"
+    ],
+    "dropped_on_start": "sst_copy_fc7434f5c98f457d8dcb975a_0, the killed checker's own database"
+  },
+  "worker": {
+    "name": "sst-backup1-dec08fcbf7ccf",
+    "id": "4bf879a1e5576f133e860cee496c0b2fc54890c251e4efc956564e1d54e46924",
+    "utc": "2026-12-08T15:02:43Z",
+    "admitted": true,
+    "command": "backup --segmented --prod --no-prune",
+    "preflight": {
+      "backup_preflight": true,
+      "bucket_bytes": 21193685888,
+      "bucket_objects": 49,
+      "existing_segments": 1,
+      "existing_sets": 1,
+      "free_bytes": 552939261952,
+      "provider": "r2:swingset-backups",
+      "source_bytes": 40398542515
+    }
+  },
+  "r2_before": "49 objects: the 45 archived source objects (16,082,378,008 bytes) plus the December 7 run's three set files and one segment, which no backup_sets row names",
+  "guardian_status": {
+    "limit_bytes": 262144,
+    "bytes_before": 257114,
+    "rule": "stop and plan a reviewed removal of exited helpers if the file passes about 260,500 bytes before the private copy"
+  },
+  "hub_upload_probe": {
+    "utc": "2026-12-08T15:01:43Z",
+    "exit": 1,
+    "uploaded": false,
+    "commit_made": false,
+    "requests": [
+      [
+        "GET",
+        "huggingface.co",
+        200
+      ],
+      [
+        "POST",
+        "huggingface.co",
+        200
+      ],
+      [
+        "POST",
+        "huggingface.co",
+        200
+      ]
+    ],
+    "refused_host": "hf-hub-lfs-us-east-1.s3-accelerate.amazonaws.com",
+    "meaning": "the proxy allow list lacks the host that receives large-file uploads; a release push would fail until it is added"
+  },
+  "exit_codes": {
+    "server-load": 0,
+    "preflight": 0,
+    "policy": 0,
+    "token": 0,
+    "probe": 1,
+    "checker": 0,
+    "worker": 0
+  }
+}

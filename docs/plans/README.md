@@ -490,3 +490,17 @@ Coast Swing Magic` to `wsdc-300` and `KOREA WESTIVAL 2026_10th Anniversary`
     failed, and 296.1 MB alone, which passed. The source before it measured
     276.7 MB. Keep the limit until a profile names the cause
     ([earlier profile](../../journal/investigations/2026/stage-1-test-loop-measurements-2026-11-05.md)).
+
+48. Give the re-key command's own receipt a backup rule, or move its default
+    path. `rekey` writes `rekey/receipt.json` in the state directory unless
+    `--output` names another place. No rule in
+    `state/postgres_backup._file_rule` covers `rekey/`, so the next backup
+    refuses that file. Stage 2 passes `--output` on a separate volume
+    ([blocker table](../../journal/investigations/2026/stage-2-remaining-blockers-2026-12-07.md#blockers)).
+
+49. Check a backup set once in the restore checker, not twice. The checker
+    verifies the set, and `postgres_backup.restore` then verifies it again
+    before it loads a table. On 2026-12-07 each pass took about 65 minutes
+    ([run](../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#december-8-the-restore-check-ran-out-of-memory)).
+    Also record the checker's peak memory in its receipt. The restore has
+    never finished at full size, and its limit is 1 GiB.

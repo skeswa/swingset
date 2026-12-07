@@ -1,0 +1,59 @@
+{
+  "operation": "Stage 2 Backup 1, December 7 run: terminal observation",
+  "observed_at": "2026-12-08T01:53:38Z",
+  "command": "read-only docker inspect, docker logs and journalctl -k on rhuidean",
+  "image": "sha256:db1bbfc2e447b8ca5332987694b1286f0cfd151e1d2c30be48c2d704a7dc5535",
+  "worker": {
+    "name": "sst-backup1-dec07db1b",
+    "id": "a6b6dceb4f20d5b8baab5e424acb7d06a281d17c6649e807e071d8a37f751484",
+    "started": "2026-12-07T17:17:15Z",
+    "finished": "2026-12-08T01:53:15Z",
+    "exit": 1,
+    "oom": false,
+    "run_id": "d4f6adbcc50b404881765befce56fd1f",
+    "error": "TransportError: backup restore check did not return a verified receipt"
+  },
+  "checker": {
+    "name": "sst-b1-check-dec07db1b",
+    "id": "2965debf08b5d1b790645a74bad873608e6d6b37ba1c3c03bd578561346b3020",
+    "finished": "2026-12-08T01:52:44Z",
+    "exit": 137,
+    "oom": true,
+    "memory_limit_bytes": 1073741824,
+    "kernel_anon_rss_kb": 1038608,
+    "last_phase": "restore_tables",
+    "seconds_in_last_phase": 10,
+    "run_id": "e3e044a520a84deaa896c45f0c44d330"
+  },
+  "set_id": "set_20261207T171722Z-1433514141679290006200000000000000000003",
+  "manifest_sha256": "e10fd896c0c67461b4eed46697d9b62fbdbc5493e5e24fb6d3af806a81bc3a3f",
+  "tables": 141,
+  "files": 173814,
+  "phase_seconds": {
+    "history_selection": 7489,
+    "export": 6498,
+    "local_verify": 3874,
+    "hash_pack_upload": 748,
+    "remote_readback_and_verify": 4373,
+    "checker_first_verify": 3944,
+    "checker_second_verify": 3904
+  },
+  "backup_sets_row_written": false,
+  "restore_verified": false,
+  "left_behind": {
+    "local": [
+      "checkpoints/sets/.pending-set_20261207T171722Z-1433514141679290006200000000000000000003.json",
+      "checkpoints/segments/f97feea40febbbbcf881e199d201544e8b3997a2fd6a89d40bf69e3c4cbe6758.tar",
+      "checkpoints/.owners/fc7434f5c98f457d8dcb975a.json"
+    ],
+    "scratch_database": "sst_copy_fc7434f5c98f457d8dcb975a_0",
+    "r2": "the uploaded set and its one segment, with no backup_sets row; not listed again after the failure"
+  },
+  "cause": "The COPY writer queued table data in client memory faster than the scratch server read it. On Linux the driver does not send each block before taking the next.",
+  "local_reproduction": {
+    "rows": 2500000,
+    "unfixed_limit_1g": "killed, exit 137",
+    "unfixed_limit_6g_peak_rss_mb": 2004,
+    "fixed_limit_1g_peak_rss_mb": 115
+  }
+}
