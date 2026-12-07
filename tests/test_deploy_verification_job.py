@@ -43,6 +43,8 @@ class VerifierBackend(Backend):
         super().__init__(policy)
         self.finish_after = 10
         self.bad_identity = False
+        self.producer_exit = 0
+        self.producer_running = False
         self.application["RestartCount"] = 0
         self.application["Config"].update(
             Cmd=list(COMMAND), Env=["PATH=/bin", "SWINGSET_ENV=dryrun"]
@@ -128,9 +130,9 @@ class VerifierBackend(Backend):
                         {
                             "Id": NATIVE,
                             "State": {
-                                "Running": False,
-                                "Pid": 0,
-                                "ExitCode": 0,
+                                "Running": self.producer_running,
+                                "Pid": 70 if self.producer_running else 0,
+                                "ExitCode": self.producer_exit,
                                 "OOMKilled": False,
                                 "FinishedAt": "native-finished",
                             },
@@ -197,7 +199,10 @@ class VerifierBackend(Backend):
 @pytest.fixture
 def graph(job, monkeypatch, request):
     original, _ = job
-    profile = getattr(request, "param", False)
+    # A parameter of True selects the input profiler; a dict changes the plan.
+    parameter = getattr(request, "param", False)
+    profile = parameter is True
+    changes = parameter if isinstance(parameter, dict) else {}
     job_class = verification_job.InputProfileJob if profile else verification_job.VerificationJob
     command = verification_job.input_profile_command() if profile else COMMAND
     policy = copy.deepcopy(original.policy)
@@ -310,6 +315,9 @@ def graph(job, monkeypatch, request):
     )
     if profile:
         policy.update(owned_database_limit=1, diagnostic_only=True)
+    for key in changes.get("drop", ()):
+        del policy[key]
+    policy.update(changes.get("set", {}))
     path = original.root / "graph-policy.json"
     path.write_text(json.dumps(policy))
     path.chmod(0o600)
@@ -348,7 +356,16 @@ def graph(job, monkeypatch, request):
         ).encode(),
         app + "/authorization/" + APP + ".json": json.dumps(proof).encode(),
     }
+    if policy["hold_identity"] is None:
+        del files[app + "/holds/stage2-import.json"]
     monkeypatch.setattr(verification_job, "root_bytes", lambda path: files[str(path)])
+    monkeypatch.setattr(
+        verification_job,
+        "hold_names",
+        lambda path: sorted(
+            name.rsplit("/", 1)[1] for name in files if name.startswith(str(path) + "/")
+        ),
+    )
     monkeypatch.setattr(verification_job, "birth", lambda pid: str(pid))
     monkeypatch.setattr(verification_job, "boot_id", lambda: "boot")
     monkeypatch.setattr(
@@ -391,7 +408,7 @@ def test_clean_private_run_starts_once_and_keeps_base_cleanup_separate(graph):
         "network_inode": 123,
         "cgroup": "/fixture/90",
     }
-    assert result["initial_capacity"]["required_bytes"] == 208000000000
+    assert result["initial_capacity"]["required_bytes"] == 204000000000
     assert result["verification_progress"]["transactions"] >= 1
     assert "separate receipt" in result["limits"] and "no base cleanup" in result["limits"]
     assert "must-not-be-retained" not in json.dumps(result)
@@ -624,3 +641,59 @@ def test_kernel_memory_events_are_checked_before_accepting_a_sample(monkeypatch,
                 verification_job.memory(9)
         else:
             assert verification_job.memory(9)["peak"] == 12345
+
+
+PRIVATE_BASE_PLAN = {
+    "drop": ["native_container", "native_finished_at"],
+    "set": {
+        "hold_identity": None,
+        "base_producer": {
+            "container": NATIVE,
+            "finished_at": "native-finished",
+            "ready_sha256": "e" * 64,
+        },
+    },
+}
+
+
+@pytest.mark.parametrize("graph", [PRIVATE_BASE_PLAN], indirect=True)
+@pytest.mark.parametrize("fault", [None, "hold", "running_holder", "killed_holder", "other_exit"])
+def test_private_base_plan_needs_no_import_hold_and_a_stopped_holder(graph, fault):
+    instance, backend, files = graph
+    if fault == "hold":
+        files[str(instance.app / "holds/owner-pause.json")] = b"{}"
+    elif fault == "running_holder":
+        backend.producer_running = True
+    elif fault == "killed_holder":
+        backend.producer_exit = 137
+    elif fault == "other_exit":
+        backend.producer_exit = 1
+    result = instance.run()
+    if fault in {None, "killed_holder"}:
+        assert result["complete"] and result["base_ready_sha256"] == "e" * 64
+        assert sum(x[1] == "start" for x in backend.calls) == 1
+    else:
+        assert not result["complete"]
+        assert not any(x[1] in {"start", "stop"} for x in backend.calls)
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [
+        {"set": {"base_producer": PRIVATE_BASE_PLAN["set"]["base_producer"]}},
+        {**PRIVATE_BASE_PLAN, "set": {**PRIVATE_BASE_PLAN["set"], "hold_identity": {}}},
+        {
+            **PRIVATE_BASE_PLAN,
+            "set": {
+                **PRIVATE_BASE_PLAN["set"],
+                "base_producer": {"container": NATIVE, "finished_at": "native-finished"},
+            },
+        },
+    ],
+)
+def test_private_base_plan_must_name_one_producer_and_an_explicit_hold(job, monkeypatch, plan):
+    class Request:
+        param = plan
+
+    with pytest.raises(ValueError):
+        graph.__wrapped__(job, monkeypatch, Request())

@@ -1934,6 +1934,21 @@ flowchart LR
      names must be present. The export checks file names first. It still
      needs an option that runs the whole file check and lists every failure
      without exporting.
+   - Give the release its graph check. Every code fix since step 5 changed
+     audited files, so the image that publishes B needs a new
+     [verification receipt](../../../journal/decisions/0264-declared-transform-versions-and-differential-proofs-decide-re-derivation.md)
+     for the shared database as it is now. The verifier may reach only the
+     scratch server. So first run `python -m swingset.deploy.private_base`
+     in a container that reaches both servers, after backup 1 ends. It
+     copies the shared database into a private dev base inside one read
+     snapshot. It then compares every table, sequence and the unit list
+     with the source, and keeps the base only as its receipt describes it.
+     Run the whole-graph check on that base. Its supervisor needs free
+     space of four times the database size plus 200 GB. Then re-key the
+     shared database with the receipt, drain what that queues, and copy the
+     receipt to `verification/receipt.json` on the state volume. A later
+     image that changes no audited file needs no new check
+     ([D-0298](../../../journal/decisions/0298-a-graph-proof-outlives-an-image-that-changes-no-audited-file.md)).
    - Build release B from `swingset_dryrun` and publish it to the
      rehearsal dataset through the normal path: reservation, its own
      backup (backup 2), push ([4. Hosting](4-hosting.md#publishing-and-backups)).

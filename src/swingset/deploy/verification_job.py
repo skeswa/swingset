@@ -36,6 +36,35 @@ def root_bytes(path: Path) -> bytes:
         return stream.read(128 * 1024 + 1)
 
 
+def hold_names(directory: Path) -> list[str]:
+    """Names in the root-owned holds directory that every guarded actor reads."""
+    info = directory.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022)
+    return sorted(os.listdir(directory))
+
+
+def producer(plan: dict[str, Any]) -> tuple[str, str, frozenset[int]]:
+    """The stopped container that wrote the base, which must stay stopped.
+
+    November's base came from the native import, which exited 0. A base from
+    `swingset.deploy.private_base` ran as an exec in a holder that sleeps,
+    so the holder only stops when it is told to. Its success is the ready
+    receipt the plan pins, not the holder's exit code.
+    """
+    if "base_producer" in plan:
+        made = plan["base_producer"]
+        require(
+            "native_container" not in plan
+            and "native_finished_at" not in plan
+            and set(made) == {"container", "finished_at", "ready_sha256"}
+            and isinstance(made["finished_at"], str)
+            and made["finished_at"]
+            and re.fullmatch(r"[0-9a-f]{64}", made["ready_sha256"])
+        )
+        return made["container"], made["finished_at"], frozenset({0, 137, 143})
+    return plan["native_container"], plan["native_finished_at"], frozenset({0})
+
+
 def birth(pid: int) -> str:
     value = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
     require(value[0] != "Z")
@@ -87,16 +116,22 @@ class VerificationJob(ImportJob):
             and p["expected_unit_count"] >= 2
             and re.fullmatch(r"[0-9a-f]{64}", p["expected_unit_set_sha256"])
             and set(p["postgres_ids"]) == {"shared", "private"}
-            and set(p["hold_identity"]) == {"owner", "reason", "created_at"}
-            and all(isinstance(x, str) and x for x in p["hold_identity"].values())
+            and (
+                p["hold_identity"] is None
+                or (
+                    set(p["hold_identity"]) == {"owner", "reason", "created_at"}
+                    and all(isinstance(x, str) and x for x in p["hold_identity"].values())
+                )
+            )
             and type(p["shared_database_bytes"]) is int
             and p["shared_database_bytes"] > 0
             and type(p["private_base_database_bytes"]) is int
             and p["private_base_database_bytes"] > 0
         )
+        self.producer = producer(p)
         protected = {
             self.platform,
-            p["native_container"],
+            self.producer[0],
             *[x["id"] for x in p["seven_original_apps"]],
             *[x["id"] for x in p["support5"]],
         }
@@ -112,6 +147,8 @@ class VerificationJob(ImportJob):
         self.incarnation: tuple[int, str] | None = None
         self.identity_seen = False
         self.result["review_sha256"] = review_sha256
+        if "base_producer" in p:
+            self.result["base_ready_sha256"] = p["base_producer"]["ready_sha256"]
 
     def review(self, verdict: dict[str, Any]) -> None:
         require(
@@ -348,14 +385,22 @@ class VerificationJob(ImportJob):
         require(
             network["image_id"] == p["runtime_image"] and network["deployment"] == p["deployment"]
         )
-        hold = json.loads(root_bytes(self.app / "holds/stage2-import.json"))
-        require(
-            all(hold[k] == v for k, v in p["hold_identity"].items())
-            and datetime.fromisoformat(hold["review_at"]).tzinfo is not None
-        )
+        if p["hold_identity"] is None:
+            # The plan says no import hold is expected, so any hold at all
+            # means someone stopped the rehearsal for a reason this plan
+            # never reviewed.
+            require(hold_names(self.app / "holds") == [])
+        else:
+            hold = json.loads(root_bytes(self.app / "holds/stage2-import.json"))
+            require(
+                all(hold[k] == v for k, v in p["hold_identity"].items())
+                and datetime.fromisoformat(hold["review_at"]).tzinfo is not None
+            )
         if not self.result["start_attempted"]:
+            # The November 25 graph used 3.2 times its base size at peak.
+            # Four times leaves headroom above the fixed 200 GB floor.
             required = (
-                8 * max(p["shared_database_bytes"], p["private_base_database_bytes"]) + 200000000000
+                4 * max(p["shared_database_bytes"], p["private_base_database_bytes"]) + 200000000000
             )
             available = min(self.free("/var/tmp"), self.free("/var/lib/docker"))
             require(available >= required)
@@ -363,13 +408,14 @@ class VerificationJob(ImportJob):
                 "required_bytes": required,
                 "available_bytes": available,
             }
-        native = self.inspect(p["native_container"])
+        container, finished_at, exit_codes = self.producer
+        made = self.inspect(container)
         require(
-            not native["State"]["Running"]
-            and native["State"]["Pid"] == 0
-            and native["State"]["ExitCode"] == 0
-            and not native["State"]["OOMKilled"]
-            and native["State"]["FinishedAt"] == p["native_finished_at"]
+            not made["State"]["Running"]
+            and made["State"]["Pid"] == 0
+            and made["State"]["ExitCode"] in exit_codes
+            and not made["State"]["OOMKilled"]
+            and made["State"]["FinishedAt"] == finished_at
         )
         self.result["resources"] = {}
         for name, identifier in {"verifier": self.container, **p["postgres_ids"]}.items():

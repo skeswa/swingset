@@ -10,6 +10,7 @@ core = [
   "tests/test_deploy_numerics_probe.py",
   "tests/test_deploy_hold_review.py",
   "tests/test_deploy_verification_job.py",
+  "tests/test_deploy_private_base.py",
   "tests/test_deploy_unit_diagnostic.py",
   "tests/test_deploy_unit_diagnostic_job.py",
   "tests/test_deploy_unpack.py",

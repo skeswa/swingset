@@ -483,3 +483,10 @@ Coast Swing Magic` to `wsdc-300` and `KOREA WESTIVAL 2026_10th Anniversary`
     February 2026 Rose City Swing and May 2026 SoSwing. This follow-up does
     not block the migration or require another numerical investigation
     ([exact accepted results](../../journal/evidence/runtime/postgres-stage2-2026-11-17/owner-accepted-four-link-differences.json)).
+
+47. Find why the backup writer's peak memory varies from run to run. The
+    50,000-file guard (`tests/backup/test_segments_memory.py`) allows 300 MiB.
+    On 2026-12-07 the same source measured 315.4 MB inside a full run, which
+    failed, and 296.1 MB alone, which passed. The source before it measured
+    276.7 MB. Keep the limit until a profile names the cause
+    ([earlier profile](../../journal/investigations/2026/stage-1-test-loop-measurements-2026-11-05.md)).

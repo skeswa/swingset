@@ -334,6 +334,7 @@ class Copies:
         if found.st_uid != os.getuid() or found.st_mode & 0o077:
             raise ValueError("Scratch owner registry must be private")
         self.path = root.resolve(strict=True) / (self.identifier + ".json")
+        self._retained = False
         self._checker_lock_fd = checker_lock_fd
         self._process_identity = (
             _incarnation(os.getpid(), os.getpgrp())
@@ -514,7 +515,18 @@ class Copies:
         _write(self.path, self.record)
         return self
 
+    def retain(self) -> None:
+        """Keep this owner's databases and record when the context ends.
+
+        A private graph base must outlive the job that made it, whether that
+        job succeeds or fails. The record stays so a later reviewed cleanup can
+        prove which owner made each database.
+        """
+        self._retained = True
+
     def __exit__(self, *args: object) -> None:
+        if self._retained:
+            return
         self._cleanup(self.record)
         self.path.unlink(missing_ok=True)
         _sync_directory(self.path.parent)
