@@ -838,8 +838,11 @@ in each recipe. `recipe/env` leaves the recipe.
 The `audit` consumer accepts the closure digests and `recipe/env` (the exact
 interpreter, installed distributions and project metadata). An audit change
 queues no domain work. The release loop waits for a complete clean graph
-verification receipt for the accepted audit and versions. Legacy captured
-bundles retain their byte identities for replay.
+verification receipt for the accepted audit and versions. The repository
+version is left out of that comparison, so a receipt stays good for an image
+that changes no audited file
+([D-0298](../../journal/decisions/0298-a-graph-proof-outlives-an-image-that-changes-no-audited-file.md)).
+Legacy captured bundles retain their byte identities for replay.
 
 Every package path is in a scope or in `EXCLUDED`, with a reason; a test
 enforces this. The dispatch tables `sources/registry.py` (kind to adapter) and

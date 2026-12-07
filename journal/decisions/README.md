@@ -321,6 +321,7 @@ that links the old one.
 | [D-0295](0295-order-tied-registry-occurrences-by-reporting-month.md) | Order tied registry occurrences by reporting month and placement key | Registry series names |
 | [D-0296](0296-leave-operator-scratch-out-of-history-backups.md) | Leave `operations/` and four loose operator files out of Postgres history backups; other unknown files still stop a backup | Backup contents |
 | [D-0297](0297-keep-coverage-rows-in-history-backups.md) | Keep every `coverage` row in Postgres history backups, so a rebuilt year projection keeps its `last_changed_at` times and matches its backup | Backup contents |
+| [D-0298](0298-a-graph-proof-outlives-an-image-that-changes-no-audited-file.md) | The release gate leaves the repository version out when it matches a graph verification receipt; audit digests and declared versions must still match | Derivation identity |
 
 The [legacy decision log](legacy-design-review.md) preserves the original
 review notes. It is historical evidence, not a second list of current rules.

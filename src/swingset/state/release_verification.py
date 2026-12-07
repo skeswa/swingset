@@ -15,6 +15,17 @@ def _scope(unit: str) -> str:
     return "recipe/code/" + (parts[0] if parts[0] == "link" else "/".join(parts[:2]))
 
 
+def _declared(versions: dict[str, Any]) -> dict[str, Any]:
+    """The versions a proof must share with the accepted inputs.
+
+    The repository version is a hash of every source file, so each image has
+    a new one. The audit digests pin the files in every code scope, and the
+    proof must match them. So a proof stays good for an image that differs
+    only in other files, such as backup or publish code (D-0298).
+    """
+    return {name: value for name, value in versions.items() if name != "version/repository"}
+
+
 def _baseline(conn: engine.Connection) -> dict[str, Any] | None:
     for key in ("audit_verified_context", "audit_bootstrap_context"):
         row = conn.execute("SELECT value FROM meta WHERE key = %s", (key,)).fetchone()
@@ -223,7 +234,7 @@ def blocked(conn: engine.Connection, state_dir: Path) -> dict[str, Any] | None:
         receipt = json.loads(path.read_text())
         if not validate_receipt(receipt, audit=live["audit"]):
             return {"reason": "incomplete_or_stale_receipt", "receipt": str(path)}
-        if receipt.get("versions") != live["versions"]:
+        if _declared(receipt["versions"]) != _declared(live["versions"]):
             return {"reason": "declared_versions_changed", "receipt": str(path)}
         if not _coverage(conn, receipt):
             return {"reason": "unverified_current_units", "receipt": str(path)}

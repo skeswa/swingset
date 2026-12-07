@@ -112,6 +112,46 @@ def test_scoped_proof_covers_all_changes_since_trusted_acceptance(accepted, tmp_
     assert blocked(accepted, tmp_path) is None
 
 
+def test_proof_survives_an_image_that_changes_no_audited_file(accepted, tmp_path):
+    from swingset.fetch.archive import canonical, digest
+    from swingset.state.verify_graph import FORMAT
+
+    accepted.execute("CREATE UNIQUE INDEX meta_key ON meta(key)")
+    audit = {"recipe/env": "runtime", "recipe/code/link": "bytes"}
+    accepted.executemany("INSERT INTO accepted_inputs VALUES ('audit',%s,%s)", audit.items())
+    versions = {"version/repository": "image-2", "version/linker": "10", "recipe/code/link": "10"}
+    accepted.executemany("INSERT INTO accepted_inputs VALUES ('pipeline',%s,%s)", versions.items())
+    path = tmp_path / "verification/receipt.json"
+    path.parent.mkdir()
+    proof = {
+        "format": FORMAT,
+        "expected_units": [],
+        "results": [],
+        "unit_set_digest": digest(canonical([])),
+        "complete": True,
+        "clean": True,
+        "errors": [],
+        "audit": audit,
+        "versions": {**versions, "version/repository": "image-1", "version/linker": "9"},
+        "inputs": {},
+        "checkpoint": "checkpoint",
+        "started_at": "2026-11-04T12:00:00+00:00",
+        "scopes": None,
+    }
+    path.write_text(json.dumps(proof))
+    # A declared transform version still has to match.
+    assert blocked(accepted, tmp_path)["reason"] == "declared_versions_changed"
+    proof["versions"]["version/linker"] = "10"
+    proof["audit"] = {**audit, "recipe/code/link": "other bytes"}
+    path.write_text(json.dumps(proof))
+    # So does every audited file.
+    assert blocked(accepted, tmp_path)["reason"] == "incomplete_or_stale_receipt"
+    proof["audit"] = audit
+    path.write_text(json.dumps(proof))
+    # Only the repository version differs: the proof came from an earlier image.
+    assert blocked(accepted, tmp_path) is None
+
+
 def test_only_proven_bumps_with_current_consumers_and_drained_work_authorize_release(
     accepted, tmp_path, monkeypatch
 ):
