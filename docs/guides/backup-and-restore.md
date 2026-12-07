@@ -248,6 +248,11 @@ checkpoints and operator scratch such as `operations/`
 A state file that no [rule](../../src/swingset/state/postgres_backup.py)
 names stops the backup before it selects history, with a count of every such
 file.
+
+Most tables that a restore can rebuild are left out. The `coverage` table is
+the exception: its rows hold the time each value last changed, and a rebuild
+cannot work that time out again
+([D-0297](../../journal/decisions/0297-keep-coverage-rows-in-history-backups.md)).
 Add a rule for a new kind of file before the next backup. An older release manifest may name partitions that were never copied or were
 collected. The backup counts them in `file_closure`. It requires only the
 partitions of the baseline and pending candidates.

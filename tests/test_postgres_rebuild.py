@@ -5,9 +5,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from psycopg import sql
 from test_postgres_schema import fresh_database  # noqa: F401
 
 from swingset.admission.generations import deserialize_result
@@ -1118,3 +1121,155 @@ def test_empty_restore_rebuild_preserves_public_bytes_and_unpublished_generation
             admin.execute(
                 sql.SQL("DROP DATABASE {} WITH(FORCE)").format(sql.Identifier(destination_name))
             )
+
+
+def _seed_calendar(conn, archive):
+    from swingset.sources.base import Observation, ObservationScope, ParseResult
+    from swingset.sources.records import CalendarRow
+    from swingset.state.observations import observation_rows
+
+    raw_body = b"<html>retained legacy calendar</html>"
+    body = archive.store_body(raw_body)
+    conn.execute(
+        "INSERT INTO \"fetch\".watches(watch_id,source,kind,method,url,parser,state) VALUES('legacy-watch','wsdc_calendar','index','GET','https://example.test/calendar','wsdc_calendar.events','live')"
+    )
+    conn.execute(
+        "INSERT INTO \"fetch\".snapshots(snapshot_id,watch_id,method,url,fetched_at,http_status,body_sha256,body_bytes,content_changed,run_id,classification) VALUES('legacy-snapshot','legacy-watch','GET','https://example.test/calendar',%s,200,%s,%s,1,'cache-run','Ok')",
+        (NOW, body, len(raw_body)),
+    )
+    conn.execute(
+        "INSERT INTO evidence.source_units(unit_key,watch_id,page_kind,legacy_snapshot_id,legacy_state) VALUES('legacy-unit','legacy-watch','wsdc_calendar.events','legacy-snapshot','legacy_unassessed')"
+    )
+    context = ParseContext(
+        "legacy-snapshot",
+        "legacy-watch",
+        "https://example.test/calendar",
+        "wsdc_calendar",
+        "wsdc_calendar.events",
+        None,
+        NOW,
+    )
+    payload = CalendarRow(
+        "calendar_row",
+        "Legacy Reunion",
+        "2026-06-01",
+        "2026-06-03",
+        "Trial",
+        "Example City",
+        None,
+        "US",
+        (),
+    )
+    rows = observation_rows(
+        context,
+        ParseResult((Observation(ObservationScope("calendar", "wsdc"), payload.kind, payload),)),
+        extract_version="1",
+        parser_version="1",
+    )
+    for row in rows:
+        conn.execute(
+            "INSERT INTO evidence.observations(observation_id,watch_id,snapshot_id,kind,scope_kind,scope_id,seq,extract_version,parser_version,payload_json) VALUES("
+            + ",".join("%s" for _ in row)
+            + ")",
+            row,
+        )
+    return body
+
+
+def test_restored_year_unit_rebuilds_to_backed_up_label(fresh_database, tmp_path, monkeypatch):  # noqa: F811
+    from swingset.clock import FakeClock
+    from swingset.fetch.archive import Archive
+    from swingset.schedule.derive import derive_one
+    from swingset.state import postgres_backup as backup
+    from swingset.state import postgres_rebuild
+    from swingset.state.inputs import accept, capture
+    from swingset.state.work import next_work
+    from swingset.versions import versions
+
+    # Fixture sources carry no legacy code witness. The source re-key proof
+    # is not under test, so only it is stubbed.
+    monkeypatch.setattr(
+        postgres_rebuild, "_reconcile_approved_sources", lambda *a, **k: {"complete": True}
+    )
+    config, overrides = tmp_path / "inputs/config", tmp_path / "inputs/overrides"
+    config.mkdir(parents=True)
+    overrides.mkdir(parents=True)
+    (config / "hosts.toml").write_text('[hosts."points.worldsdc.com"]\n')
+    (config / "sources.toml").write_text("[sources.wsdc_registry]\nenabled=true\n")
+    for original in Path("overrides").glob("*.csv"):
+        (overrides / original.name).write_text(original.read_text().splitlines()[0] + "\n")
+    service, source_name, conn = fresh_database
+    seed_registry(conn)
+    state = tmp_path / "source"
+    write_settings(state, service.dsn(source_name, role="worker"))
+    archive = Archive(state)
+    body = _seed_calendar(conn, archive)
+    clock = FakeClock(datetime(2026, 11, 4, 1, tzinfo=UTC))
+    with open_database(state) as database:
+        bundle = capture(config, overrides, state, versions())
+        accept(database, bundle, clock)
+        rehydrate_observations(database, enqueued_at=NOW)
+        run = database.start_run(clock.now())
+        while (unit := next_work(database.connection, "project", now=clock.now())) is not None:
+            outcome = derive_one(database, archive, unit, bundle, clock, run)
+            assert not outcome.failed and outcome.reason is None
+        coverage = [
+            tuple(row)
+            for row in database.connection.execute(
+                "SELECT * FROM coverage ORDER BY year,source,via"
+            )
+        ]
+        assert [row[-1] for row in coverage] == ["2026-11-04T01:00:00.000000Z"]
+    target = tmp_path / "backup"
+    backup.prepare(conn)
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        backup.export(
+            conn,
+            target,
+            files={
+                archive.blob_path(body).relative_to(state).as_posix(): archive.blob_path(body),
+                **{
+                    path.relative_to(state).as_posix(): path
+                    for path in (state / "inputs").rglob("*")
+                    if path.is_file()
+                },
+            },
+            runtime_identity="year-fixture",
+            metadata={"input_bundle_hash": bundle.digest},
+        )
+    inventory = backup.verify(target)["rebuild_units"]
+    assert ("project", "year", "2026") in {
+        (entry["stage"], entry["unit_kind"], entry["unit_id"]) for entry in inventory
+    }
+    name = "sst_year_rebuild_" + uuid.uuid4().hex[:12]
+    with service.connect() as admin:
+        admin.execute(
+            sql.SQL("CREATE DATABASE {} TEMPLATE template0 LC_COLLATE 'C' LC_CTYPE 'C'").format(
+                sql.Identifier(name)
+            )
+        )
+    restored_state = tmp_path / "restored"
+    try:
+        with service.connect(name) as restored:
+            assert backup.restore(
+                target, restored, files_target=restored_state, runtime_identity="year-fixture"
+            )["audit"]["equal"]
+        write_settings(restored_state, service.dsn(name, role="worker"))
+        (restored_state / "RESTORE_PENDING").write_text("year cache replay is pending\n")
+        # A restore runs a day after its backup.
+        clock.sleep(86_400)
+        with open_database(restored_state, allow_restore_pending=True) as database:
+            result = postgres_rebuild.rebuild(database, bundle, clock, inventory=inventory)
+            assert result["materialization_mismatches"] == []
+            assert result["complete"], result["reason"]
+            assert [
+                tuple(row)
+                for row in database.connection.execute(
+                    "SELECT * FROM coverage ORDER BY year,source,via"
+                )
+            ] == coverage
+            assert backup.audit(database.connection, target, after_rebuild=True)["equal"]
+    finally:
+        with service.connect() as admin:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH(FORCE)").format(sql.Identifier(name)))

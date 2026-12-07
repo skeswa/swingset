@@ -77,6 +77,10 @@ _INITIAL_HISTORY = {
     "derivation_scopes": "r.materialized_generation_id IS NOT NULL OR r.stage='build' OR (r.stage='project' AND (r.unit_kind IN ('history','map') OR (r.unit_kind='year' AND r.unit_id !~ '^[0-9]{4}$')))",
     "revisions": "r.name='identity_decisions'",
     "objects": "r.class IN ('body','extract','input_bundle','parse_body','label_body','release_manifest')",
+    # A coverage row records when its values last changed, and that time is
+    # part of the year unit's output. A rebuild that started from no rows
+    # would stamp today's date and fail to match its backup (D-0297).
+    "coverage": "TRUE",
 }
 
 # These fields are operational anchors/status, never immutable evidence. The

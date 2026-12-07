@@ -320,6 +320,7 @@ that links the old one.
 | [D-0294](0294-use-a-seventy-five-second-worker-write-deadline.md) | Use one 75-second worker write deadline, preserving rollback, alarms and retry rules; apply it explicitly on future rehearsal copies | Worker write deadline |
 | [D-0295](0295-order-tied-registry-occurrences-by-reporting-month.md) | Order tied registry occurrences by reporting month and placement key | Registry series names |
 | [D-0296](0296-leave-operator-scratch-out-of-history-backups.md) | Leave `operations/` and four loose operator files out of Postgres history backups; other unknown files still stop a backup | Backup contents |
+| [D-0297](0297-keep-coverage-rows-in-history-backups.md) | Keep every `coverage` row in Postgres history backups, so a rebuilt year projection keeps its `last_changed_at` times and matches its backup | Backup contents |
 
 The [legacy decision log](legacy-design-review.md) preserves the original
 review notes. It is historical evidence, not a second list of current rules.
