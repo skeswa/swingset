@@ -347,6 +347,25 @@ def test_separate_verified_bundle_completes_original_legacy_scope_closure(tmp_pa
     ).read_bytes() == b"archived code, never executed\n"
 
 
+def test_recipe_named_input_bundle_must_arrive_with_the_checkpoint(tmp_path):
+    supplements = tmp_path / "supplements"
+    bundle, _ = supplemental_bundle(supplements)
+    recipe = json.dumps({"build": {"input_bundle_hash": bundle}})
+    source, _, _ = make_set(
+        tmp_path, database_sql="INSERT INTO derivation_recipes VALUES('recipe', '" + recipe + "');"
+    )
+    with pytest.raises(ValueError, match="1 input bundles named by retained recipes are absent"):
+        unpack(LocalDirectoryTransport(source), tmp_path / "without", set_id=SET_ID)
+    report = unpack(
+        LocalDirectoryTransport(source),
+        tmp_path / "with",
+        set_id=SET_ID,
+        supplemental_inputs=supplements,
+    )
+    assert report["closure"]["input_bundles"] == 1
+    assert report["supplemental_input_bundles"][0]["bundle"] == bundle
+
+
 @pytest.mark.parametrize("damage", ["member", "extra", "symlink", "directory-link", "special"])
 def test_supplemental_bundles_reject_corruption_and_unlisted_or_indirect_files(tmp_path, damage):
     import os

@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -20,9 +22,27 @@ class LegacyFilesRejected(ValueError):
     """A durable SQLite reference cannot be satisfied by the checkpoint files."""
 
 
-def recipe_scope_references(conn: sqlite3.Connection) -> frozenset[tuple[str, str]]:
-    """Collect every retained source/derive recipe without loading large fields."""
+_BUNDLE_FIELD = re.compile(rb'"input_bundle_hash"\s*:\s*"([a-f0-9]{64})"')
+
+
+def recipe_scope_references(
+    conn: sqlite3.Connection, *, bundles: set[str] | None = None
+) -> frozenset[tuple[str, str]]:
+    """Collect every retained source/derive recipe without loading large fields.
+
+    When `bundles` is given, also add each input bundle a recipe names to it.
+    """
     from .legacy_recipes import scope_references
+
+    def observed(blocks: Iterator[bytes]) -> Iterator[bytes]:
+        # A name can straddle two blocks, so keep the end of the last block.
+        tail = b""
+        for block in blocks:
+            window = tail + block
+            if bundles is not None:
+                bundles.update(match[1].decode("ascii") for match in _BUNDLE_FIELD.finditer(window))
+            tail = window[-160:]
+            yield block
 
     references: set[tuple[str, str]] = set()
     for table in (
@@ -37,7 +57,7 @@ def recipe_scope_references(conn: sqlite3.Connection) -> frozenset[tuple[str, st
             if stored != "text":
                 raise LegacyFilesRejected("a legacy recipe is not TEXT")
             with conn.blobopen(table, "recipe_json", rowid, readonly=True) as blob:
-                references.update(scope_references(iter(lambda: blob.read(65536), b"")))
+                references.update(scope_references(observed(iter(lambda: blob.read(65536), b""))))
     return frozenset(references)
 
 
@@ -298,7 +318,24 @@ def verify_sqlite_files(
             object_file("derivation_output", str(row[0]))
     from .legacy_recipes import resolve_scope_bundles
 
-    references = recipe_scope_references(conn)
+    # The first Postgres backup requires every input bundle that a kept recipe
+    # names. Production's checkpoint copies a bundle only when current work
+    # needs it, so check here: a gap then stops the import in minutes, not the
+    # backup after hours. Stage 2 lost a two-hour run to six such bundles:
+    # journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md
+    # (December 7: three file checks that Backup 1 could not pass).
+    recipe_bundles: set[str] = set()
+    references = recipe_scope_references(conn, bundles=recipe_bundles)
+    absent = sorted(
+        digest
+        for digest in recipe_bundles
+        if not (root / "inputs" / digest / "manifest.json").is_file()
+    )
+    if absent:
+        raise LegacyFilesRejected(
+            f"{len(absent)} input bundles named by retained recipes are absent; first: {absent[0]}"
+        )
+    bundles.update(recipe_bundles)
     if references:
         code_files = {
             path.relative_to(root).as_posix(): path

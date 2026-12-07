@@ -57,10 +57,11 @@ sequenceDiagram
    generations name, and the first backup requires them. The dry run's
    checkpoint lacked six
    ([findings](../../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#december-7-three-file-checks-that-backup-1-could-not-pass)).
-   Copy all of `inputs/` beside the checkpoint and check each bundle against
-   its own name. Before the switch, make the importer refuse a checkpoint
-   that lacks a bundle a retained recipe names, so the gap stops the import
-   and not the first backup.
+   The unpack now refuses a checkpoint that lacks a bundle a recipe names,
+   and it lists how many are absent. Copy those bundles from production's
+   `inputs/` and pass them as pinned
+   [supplemental inputs](../../../src/swingset/deploy/unpack.py), which checks
+   each bundle against its own name.
 3. **Import and audit** with the out-of-band hold set, into a database
    marked `environment` = `prod`
    ([10. Local development](10-local-development.md#dev-and-production-stay-apart)). Carry the settings

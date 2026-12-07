@@ -1,0 +1,173 @@
+{
+ "backup_verified": false,
+ "checker": {
+  "checker": "2965debf08b5d1b790645a74bad873608e6d6b37ba1c3c03bd578561346b3020",
+  "image": "sha256:db1bbfc2e447b8ca5332987694b1286f0cfd151e1d2c30be48c2d704a7dc5535",
+  "readiness_exit": 0,
+  "rules_verified": true
+ },
+ "command": "backup --segmented --prod --no-prune --state /var/lib/swingset",
+ "dataset_published": false,
+ "format": "stage2-backup1-launch-v1",
+ "helper_retirement": {
+  "command": "docker rm <exact exited ID>",
+  "limit": 262144,
+  "note": "script wait of 60 s ended before the guardian refreshed its status; rechecked by hand at 16:37 UTC",
+  "removed_ids": [
+   "9056a14ff0977c708d0d2a4b7bbcd0485836170f871a4621df18ba51880dd8d4",
+   "a8235f814121a69f9c467597b81dee3fca273158a139cff7ed7f634c647b47f5",
+   "31f870c628102a1fc72784359562445f0ef037ca6d44e3ba2457fabfcb8a06b7",
+   "c9e8c653da360452715190c9a44cec86588c4824067173b139f660af2a4dba7f",
+   "3fdcb3fd00a3efe1a51c4bdfcbb95841a71a6b53fd9295842d64efefa49bb8d4",
+   "d8c4f3394cd7f94813df9bb7beb6623e1d5cdf897b29eb29d6e90f0cdfab9328",
+   "5b064c2d303d91560562ba5d9991ee76ce30b0ba3683bafeb66168eca83f26f9",
+   "c7322fb22b59a3a0d9d64cf11f3dadb200f87598f75bb179d23b3e462f61552a",
+   "b7234c885bc19b73de2480bbe9c0dc41b17178ca10512a1ae0535fa84027a73a",
+   "2dc104da6c94eb412c5393333603720c776beebe517c7c452cc90e538cadc875",
+   "416e8ac07f3d2e28926d887f1d21b6505ac0e826408e40c7294bd4b91eea07a7",
+   "7792cc9b425d460aac23fce45413286bb161503f8791a44f1c933f7213e6f182"
+  ],
+  "status_bytes_after": 256285,
+  "status_bytes_before": 260511
+ },
+ "host": "rhuidean",
+ "image_load": [
+  "Started at 2026-12-07T17:15:36Z",
+  "Verified at 2026-12-07T17:15:42Z",
+  "Unchanged running containers: 14"
+ ],
+ "independent_review": {
+  "review_sha256": "2a3443dced6cc9603b275ad1306b91c1fc3188469b50a7774c9a1bdcc4c99c82",
+  "verdict": "approved retirement, image load, policy and checker; approved backup after the full suite, a database reconcile, an R2 inventory check and a watch"
+ },
+ "input_bundle_supplement": {
+  "added": [
+   "78e867742be4796d2ed052e1c1cd91b7bd53da60071fb28549c03b040f309e2c",
+   "932bfac88ba1734a8f73f7c3c23785844647afcb6a7c4215cb4e5ce601fe9fdf",
+   "bb312ab662307e571c7874ed5f5b34dd89349c01640b0fccb25fc1551786de69",
+   "c06f7d323d4bbd72c81128e905009b7e117af6968ad2a915ec6853aee9e5e7a6",
+   "eaa67537ea47dd8dbdb5bf218b00ecabfd1a53572c0e74f67fcc5a407bb975af",
+   "f7c007ea23a3094e2b6f0a42610918b0e0643640e036d154b243fb2815c139c8"
+  ],
+  "archive_sha256": "c106189431320f46355ea09f903f2d7e8de5cbc00d2dd9ca3520db2471608b1e",
+  "at": "2026-12-07T16:12:10Z",
+  "bundles_after": 20,
+  "bundles_before": 14,
+  "member_files_verified": 2716,
+  "replaced": 0,
+  "source": "production /var/lib/swingset/inputs, read-only"
+ },
+ "kit_sha256": {
+  "checker_bootstrap.py": "e96dc345ab574f755620f4745406bebfe0f4545383e361448e78e838e2be7743",
+  "policy_install.py": "318d91847b184f62e6259ac243ba224fa00f3a23e5a8a20c27e2411e6a85f5af",
+  "render.py": "acab13f8757ecf72b77e0e9fccc4d549207faf3468283a9edc133b4f279e612e",
+  "retire.py": "f9198cff5322f25cb423a92073a63c44b33d24e540220ebdaa71bb4750f09689",
+  "server-load.sh": "3001841b8bebc22f7d86b8bf3b3fb44ea1f3c12434bd40ef9ab2dd90a5d942f1",
+  "stage.py": "8f9f95bb6cd585a0af6b0cad38f0b9d7d7a24758fea5492086cdfeca9cd620d4",
+  "worker_bootstrap.py": "d9247595ca7d134ca9c1484cd7f0117ff53a6676a664497f5e9362064a0c6aa0"
+ },
+ "operation": "Stage 2 rehearsal Backup 1 restart",
+ "policy": {
+  "guardian": "1d988f765ea09e1b84dc5063326a715faccb1ea4da1fc40802f3654621dbebf0",
+  "only_image_changed": true,
+  "policy_file_sha256": "c5137a54b7ae7f7d4d45a58060178d8ed934bd29d89b714d3a218119905b70a1",
+  "policy_sha256": "3da6b18ae0cb517bb1bde06d0c7942ac48389fdf647c4a49deb099a1784d7747"
+ },
+ "preflight": {
+  "old_policy_sha256": "24417b053da641b7de170b95afbef9b3b4cc5b0fc67dfd06e853f024a54a2e26",
+  "protected_services": 12,
+  "stage": "preflight",
+  "status_bytes": 256289
+ },
+ "production_cutover": false,
+ "qualification": {
+  "archive_bytes": 249016320,
+  "archive_sha256": "adedb2e25aebb7d6ef395ee6523508cb00917587a74a627ad81c216db447ab8e",
+  "changed_build_inputs": [
+   "src/swingset/state/postgres_backup.py",
+   "src/swingset/state/postgres_files.py"
+  ],
+  "config": "sha256:db1bbfc2e447b8ca5332987694b1286f0cfd151e1d2c30be48c2d704a7dc5535",
+  "core_passed": 3844,
+  "core_seconds": 228.61,
+  "dependency_image": "sha256:b70650ada9a4fe70720360023a53809dac115aa4a49f43aa28daaab4d67d402d",
+  "full_passed": 5430,
+  "full_seconds": 3647.45,
+  "manifest": "sha256:4b215548234328af91d13c0948c7e710f5cb5b8017f47b38f324957656051c72",
+  "source": "source-sha256:9247b50dd0eefc0360121ea27c67916aadad549bc65fb25f50030094f6d69143"
+ },
+ "reconcile": {
+  "active_clients": 0,
+  "advisory_locks": 0,
+  "at": "2026-12-07T17:17:11.772089+00:00",
+  "db_bytes": 40398337715,
+  "prepared": 0
+ },
+ "relay": {
+  "kept": "13c820f674b3039d23b2093aeecf7affaf53325920a88c69c9245dfaa7a38ba4",
+  "replaced": false
+ },
+ "scope": "swingset_dryrun",
+ "server_receipts": "/var/tmp/swingset-backup1-deploy-dec07-lWGlvse1",
+ "stage_exits": {
+  "backup": 0,
+  "checker": 0,
+  "policy": 0,
+  "preflight": 0
+ },
+ "startup": {
+  "as_of": "2026-12-07T17:17:33.535639+00:00",
+  "exit": 0,
+  "finished": "0001-01-01T00:00:00Z",
+  "id": "a6b6dceb4f20d5b8baab5e424acb7d06a281d17c6649e807e071d8a37f751484",
+  "latest": [
+   {
+    "connection_role": "reader",
+    "elapsed_s": 6.335,
+    "event": "backup_progress",
+    "operation": "backup",
+    "phase": "snapshot_pin",
+    "phase_elapsed_s": 0.002,
+    "run_id": "d4f6adbcc50b404881765befce56fd1f",
+    "set_id": "set_20261207T171722Z-1433514141679290006200000000000000000003",
+    "status": "phase_end",
+    "unchanged_s": 0.002,
+    "utc": "2026-12-07T17:17:31+00:00"
+   },
+   {
+    "connection_role": "reader",
+    "elapsed_s": 6.335,
+    "event": "backup_progress",
+    "files": 0,
+    "operation": "backup",
+    "phase": "capture_files",
+    "phase_elapsed_s": 0.0,
+    "run_id": "d4f6adbcc50b404881765befce56fd1f",
+    "set_id": "set_20261207T171722Z-1433514141679290006200000000000000000003",
+    "status": "phase",
+    "unchanged_s": 0.0,
+    "utc": "2026-12-07T17:17:31+00:00"
+   }
+  ],
+  "oom": false,
+  "preflight": {
+   "backup_preflight": true,
+   "bucket_bytes": 16082378008,
+   "bucket_objects": 45,
+   "existing_segments": 0,
+   "existing_sets": 0,
+   "free_bytes": 556212338688,
+   "provider": "r2:swingset-backups",
+   "source_bytes": 40398337715
+  },
+  "records": 20,
+  "restarts": 0,
+  "running": true,
+  "started": "2026-12-07T17:17:15.39984538Z"
+ },
+ "worker": {
+  "image": "sha256:db1bbfc2e447b8ca5332987694b1286f0cfd151e1d2c30be48c2d704a7dc5535",
+  "rules_verified": true,
+  "worker": "a6b6dceb4f20d5b8baab5e424acb7d06a281d17c6649e807e071d8a37f751484"
+ }
+}
