@@ -1,0 +1,87 @@
+{
+  "operation": "Stage 2: retire 40 exited hold-review helpers; check the proxy host addition",
+  "utc": "2026-12-08T15:19Z to 15:20Z",
+  "review": "independent second-agent review accepted the removal after checking all 40 IDs on the server; it also accepted the proxy change (D-0299) for the gap after backup 1",
+  "helper_retirement": {
+    "command": "docker rm <exact exited ID>, after saving each inspect record and log",
+    "why": "the guardian status file has a fixed 262144-byte reader limit",
+    "removed": 40,
+    "status_bytes_before": 259333,
+    "status_bytes_after": 245175,
+    "limit": 262144,
+    "shape": "exit 0, read-only root, one /holds bind mount, no deployment label, image sha256:315f8f44fd65c93ec2d9be358fd1118e9fa3eae38a4730c9aeff574b93a304b4",
+    "finished_range": [
+      "2026-11-10T04:39:40.33679168Z",
+      "2026-11-11T09:39:32.934235227Z"
+    ],
+    "server_records": "/var/tmp/swingset-stage2-step6-42950225868d/retired-dec08",
+    "removed_ids": [
+      "b7d921b8d7edb2ea3b1b14257794746ded31504ac06fc8e5f9df932cb5b8cee4",
+      "b2ba17ed989f9e90b17019b5de40e1984b3b7d3fef186fdebf68175aa7d97414",
+      "a8aa508c0dd92a9cf96634582b045dbecae38d03dad7449201dcb1919b6192d4",
+      "ca7b81e9ff798d595a59992f814cb7a097e98c65f2d374bdd3662bbe34b3bf88",
+      "b89b0dd9ddd5b8537a15e1a23eb285d2c3db156fbc2ff6a89a5248179f348752",
+      "0faa7ab705d78ad813a162f1d71904e97b0708c139ea950b3b7319f4f1f86868",
+      "dc8e83a7f9576daab2a2ba52e0be07268b3ef98651661a48a9c77fe3ccfdcad8",
+      "46347e257a38225e9dfc74bf9eaf999e0f806ee7ad20755274a8222bc00d1220",
+      "30d3c28aed5a93c3f2d2af2f9ca6c0e6ceb51e7bc1cca89a97e0d229578da4bb",
+      "8ece67ff7b4a9866fd1b16e9488150ffd576b7f8762035a85da46eb51673e11d",
+      "20c3bc22e1b585219bc30d9886151a7eb8b3ccc928428b88f8b27055d9b0e281",
+      "9dd5964eae111104e8a397ce9008eccfeec32238b193ca65148ef70d19756c35",
+      "89b670f02ad35e86713a808d6070997a39061517b1bbdbe150285d99598f85ed",
+      "2e9061bbd93e7916114105f41d07d52db8822f52ebe0524d7a116caef95c122a",
+      "0e52e25b9fc548735b25287a2e16aba8ec53a369bcf8bc5a2461af4205d17fe8",
+      "b9c5f88ac28cd971585928582142a21b8726b75e36e65f54e97b07d64105be44",
+      "558fb50d257392dbfc670ff58047ce3720df18af1878b91b7fc17f5e5db4285c",
+      "c0d0f99d80e5b4114476dbe8891bf4509d0033e79b5a2033a680179db1d31b31",
+      "47cb2a6dbc0be3b7f0548247fdffaf923982e77ac2ade0a7e78172322a051341",
+      "88cb745556705e85e6c647ed41391d2691e17759ae21013862c47b46220eed5e",
+      "e94909b2e0f0f25909a8e6ef02edece79a0bce707378c602612217212139d0be",
+      "273a5614f746e1f71f40e42fe71c5d55a4741c08a83e3d708d83a218b07024b1",
+      "bf34eca4b29d8d3e5dffb07563db7ea938c3bd0c31d4503a081c894c0bc08157",
+      "e8a3933ebe48477d56dd89b25f48a1974613187ff198d8f1ec517ddb0bcaa528",
+      "a3782c231fadbde2cbcfa2c1e810c142e33da52f34a8c5c1b802737f9ab50130",
+      "989b1beaf6d9285334090c71f17fc56c6a1a835ad3c0e4148d2730e3ca7a43af",
+      "242f9b77fd2004186b4e38cc0e6a459ce2865905e7f39dfaa8046a18e4c92838",
+      "2f6bb020748cfe3ef0bb82d3da6d4e498126477c85de27177f21c20a9f6fce3e",
+      "a1307b0dd269740baa398e92f9c572668198231c8a8fe354638329ba2f3b08ac",
+      "8f1cbafd230727b1a650a39fa03429c5a2286758538b43163c5e231f194185f0",
+      "0500ad88a9af0ff1d2b0e7aa1823f25d6aadeeca20b6ca9fc2fdececb57c6a7d",
+      "07cf6f2f5bce15350adee8c6e0d25a858ba13b918458c6131ff6f4bcaf71233c",
+      "b742bc07b27caf954796896b7fc1517cff6d5c96ee30c95b4d2f952000164a9d",
+      "1cea245d37c396a02a1acea948dc55a23d41997d94c1372b52e957e266c4d192",
+      "c65875329bb9e5d4960386adee53208dad9cfb7c15f33d934485d03093a18e64",
+      "3f4de65f26c60748f923c58cd7c38f3a69628e81c4942298f8ab3945d4af9286",
+      "75e728c4fa59bbf4906c00bafdf0ac196cbc7e108835a89f6f3ee41e27254e9e",
+      "b229601242bd99b3b31a65169dc120f1b6a8455483fa7d02439b0840c7f38dc7",
+      "c1494efa8b883e6156ffdcb6fc7c87487baccc82b1a88db30a085a5c22299378",
+      "4ea3f8f35ad0aa8e5cdb12a20c8e4c9f35ac205dd431fb4c3efc7559f510d3d7"
+    ],
+    "records_sha256": "cccb4b91cbfa1a9cf9ba45ace94ac8a79ee10cfca5af6e2e459b1463d2f1e79e",
+    "hold_review_helpers_left": 78,
+    "exit": 0
+  },
+  "proxy_check": {
+    "command": "stage_e.py check (changes nothing)",
+    "utc": "2026-12-08T15:20:16Z",
+    "new_host": "hf-hub-lfs-us-east-1.s3-accelerate.amazonaws.com",
+    "files": {
+      "gateways.json": "old",
+      "squid.conf": "old"
+    },
+    "parse_exit": 0,
+    "parse_exit_running_file": 0,
+    "new_complaints": [],
+    "shared_complaints": [
+      "WARNING: HTTP requires the use of Via"
+    ],
+    "new_squid_conf_sha256": "5f87a29c11881ca129a8b74abf6d52e18756ca79c5eda09e9e83cb6b59c9c026",
+    "new_gateways_json_sha256": "fcbdb57fbd38f005c2092347ea51a4130690600080a0332bdb49a10786e49fbf",
+    "applied": false,
+    "exit": 0
+  },
+  "qualification": {
+    "full_suite": "5453 passed in 3714.28s on source fcbf7ccf, second run",
+    "first_run": "5357 passed; 97 cases in the last three files hit connection timeouts when local Docker stopped answering"
+  }
+}
