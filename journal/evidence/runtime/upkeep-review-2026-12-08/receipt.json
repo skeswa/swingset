@@ -1,0 +1,86 @@
+{
+ "operation": "read-only size measurement of the rehearsal database for the upkeep cost review",
+ "observed_at": "2026-12-08T19:08Z to 19:25Z",
+ "database": "swingset_dryrun on the shared rehearsal server (Postgres 17), while backup 1's fourth run was exporting",
+ "session": "default_transaction_read_only=on, statement_timeout=30s, lock_timeout=2s",
+ "commands": [
+  "select pg_database_size(current_database())",
+  "sum of pg_total_relation_size and reltuples per schema and per table (pg_class, relkind r)",
+  "pg_relation_size, toast size and pg_indexes_size of derive.derivation_dependency_sets",
+  "select count(*) from derive.derivation_dependency_sets",
+  "count of dependency sets some derive.derivation_generations row names",
+  "select count(*), count(distinct (stage,unit_kind,unit_id)) from derive.derivation_generations",
+  "sum(octet_length(manifest_json)) over tablesample system (1)"
+ ],
+ "database_size": "38 GB",
+ "schemas": {
+  "derive": {
+   "tables": 20,
+   "size": "29 GB",
+   "estimated_rows": 12331187
+  },
+  "project": {
+   "tables": 29,
+   "size": "5468 MB",
+   "estimated_rows": 7899033
+  },
+  "evidence": {
+   "tables": 13,
+   "size": "2219 MB",
+   "estimated_rows": 1531399
+  },
+  "ops": {
+   "tables": 20,
+   "size": "629 MB",
+   "estimated_rows": 1870971
+  },
+  "plan": {
+   "tables": 34,
+   "size": "448 MB",
+   "estimated_rows": 540846
+  },
+  "fetch": {
+   "tables": 23,
+   "size": "211 MB",
+   "estimated_rows": 288188
+  },
+  "release": {
+   "tables": 3,
+   "size": "7584 kB",
+   "estimated_rows": 17366
+  }
+ },
+ "largest_tables": {
+  "derive.derivation_dependency_sets": "21 GB",
+  "derive.derivation_row_refs": "3831 MB",
+  "project.identity_link_history": "2375 MB",
+  "derive.derivation_payloads": "1696 MB",
+  "evidence.source_generations": "1439 MB",
+  "project.canonical_scope_rows": "1225 MB",
+  "derive.derivation_generations": "997 MB",
+  "derive.work_attempts": "709 MB",
+  "project.callback_marks": "581 MB",
+  "derive.derivation_equivalences": "310 MB",
+  "project.entries": "138 MB",
+  "project.identity_links": "128 MB"
+ },
+ "dependency_sets": {
+  "heap": "449 MB",
+  "toast": "21 GB",
+  "indexes": "91 MB",
+  "rows": 767552,
+  "rows_named_by_a_generation": 315097,
+  "manifest_bytes_in_1_percent_sample": "338 MB"
+ },
+ "generations": {
+  "rows": 664746,
+  "distinct_units": 36652
+ },
+ "limits": [
+  "Row counts per schema and table are planner estimates (reltuples); the counts under dependency_sets and generations are exact.",
+  "A set no generation names may still be named by another set, a label or an equivalence. This count does not show that it can be deleted.",
+  "The sample size is one percent of pages, so the uncompressed manifest total is roughly 34 GB, not a measured figure."
+ ],
+ "exit_code": 0,
+ "changed": "nothing"
+}

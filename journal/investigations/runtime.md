@@ -4,6 +4,7 @@ Find investigations of unfinished work, retries, pause controls, saved outputs, 
 
 [All investigations](README.md) · [Current status](../../docs/status.md)
 
+- [Why upkeep costs so much machine time and agent time](2026/upkeep-cost-review-2026-12-08.md) — 2026-12-08; where compute, storage and working time go, measured read-only. It feeds the plan to make upkeep cheap; nothing was changed.
 - [Pytest value and reduction review](2026/pytest-suite-review-2026-09-18.md) — 2026-09-18; all 217 test files reviewed, with conditional reductions and a separate count for tool tests. No tests removed.
 - [Restore activation skipped admissions before schema 19](2026/restore-activation-admission-recovery-2026-09-18.md) — 2026-09-18; local fix and historical-schema regressions keep admission recovery independent of event-pressure invalidation.
 - [Event accounting after checkpoint activation](2026/event-accounting-activated-restore-2026-09-16.md) — 2026-09-16; actual schema 24 activation and resumed accounting, with rejected and changed support controls.

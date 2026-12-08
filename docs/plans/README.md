@@ -16,6 +16,7 @@ for the latest retained operating evidence.
 | Fill historical gaps from event sites                 | [Historical source collection](historical-sources.md)             | Source restrictions and review requirements |
 | **Next:** move to Postgres and Dokploy                | [Migration](postgres-migration/README.md)                         | The four stages, then the target design     |
 | Admit score sheets with one contested row             | [Row-level result holds](row-level-result-holds.md)               | Why, then the schedule                      |
+| Cut the compute and time that upkeep needs            | [Make upkeep cheap](cheap-upkeep.md)                              | The numbers to move, then the steps         |
 
 The [project milestones](milestones.md) define dataset outcomes across these
 plans. Earlier rollout documents live in the [archive](../../journal/archive/README.md).
@@ -504,3 +505,9 @@ Coast Swing Magic` to `wsdc-300` and `KOREA WESTIVAL 2026_10th Anniversary`
     ([run](../../journal/investigations/2026/stage-2-server-rehearsal-2026-11-05.md#december-8-the-restore-check-ran-out-of-memory)).
     Also record the checker's peak memory in its receipt. The restore has
     never finished at full size, and its limit is 1 GiB.
+
+50. Start [Make upkeep cheap](cheap-upkeep.md) once the server has run clean
+    for a week after the switch. Its step 0 is one week of measurement with
+    no code change. The scheduler budgets in its step 1 may be needed sooner:
+    stage 3's first backup cannot finish inside the two hours the scheduler
+    allows ([review](../../journal/investigations/2026/upkeep-cost-review-2026-12-08.md)).

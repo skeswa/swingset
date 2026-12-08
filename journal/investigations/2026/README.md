@@ -5,6 +5,7 @@
 [Browse by topic](../README.md). Dates in each record describe its evidence.
 A missing original date is not inferred from file modification time.
 
+- 2026-12-08: [Why upkeep costs so much machine time and agent time](upkeep-cost-review-2026-12-08.md).
 - 2026-11-05: [Stage 1 test-loop measurements](stage-1-test-loop-measurements-2026-11-05.md).
 - [Stage 1 local PostgreSQL implementation, Gates 0 and 1 passed (2026-11-05)](stage-1-implementation-2026-11-04.md).
 
