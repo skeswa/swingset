@@ -1,0 +1,57 @@
+{
+ "operation": "read-only measurement of dependency lists in the rehearsal database: sizes, nesting and what the largest hold",
+ "observed_at": "2026-12-08, after current-rows.json",
+ "database": "swingset_dryrun on the shared rehearsal server (Postgres 17)",
+ "session": "default_transaction_read_only=on, statement_timeout up to 170s, lock_timeout=2s",
+ "corrects": "current-rows.json counts only the lists a current generation names directly (33,745 lists, 27 MB). A list can name other lists, so that figure is too low for what current results reach.",
+ "stored_size_of_lists": {
+  "under_8_KB": {
+   "lists": 730124,
+   "stored": "371 MB"
+  },
+  "8_KB_to_1_MB": {
+   "lists": 36741,
+   "stored": "3691 MB"
+  },
+  "1_to_10_MB": {
+   "lists": 538,
+   "stored": "1476 MB"
+  },
+  "over_10_MB": {
+   "lists": 149,
+   "stored": "15 GB"
+  }
+ },
+ "lists_over_10_MB": {
+  "named_directly_by_any_generation": 0,
+  "created_at": {
+   "empty": 129,
+   "2026-10-10 to 2026-11-04": 20
+  },
+  "one_example": {
+   "uncompressed_bytes": 93033881,
+   "entries": "kind input_row, each holding a whole registry placement row"
+  }
+ },
+ "reached_from_current_generations": {
+  "method": "recursive walk from the lists current generations name, following entries of kind dependency_set; lists over 10 MB were counted but not opened",
+  "lists": 71445,
+  "stored": "195 MB",
+  "lists_over_10_MB_reached": 2,
+  "depth": 1
+ },
+ "current_list_size_by_unit_kind_bytes_avg": {
+  "link/event": 7851,
+  "project/year": 1301,
+  "project/source_event": 626,
+  "project/resolution": 539,
+  "project/event": 457,
+  "project/dancer": 136
+ },
+ "limits": [
+  "The two large lists that were reached were not opened, so lists only they name are not counted.",
+  "A list that current results do not reach may still be named by a release, a label or a retention rule."
+ ],
+ "exit_code": 0,
+ "changed": "nothing"
+}

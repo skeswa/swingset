@@ -76,18 +76,18 @@ A row earns its place in one of three ways:
 
 Old answers, the records of how old answers were made, and older logs do not. Measured against that rule ([current rows](../../journal/evidence/runtime/upkeep-review-2026-12-08/current-rows.json)):
 
-| What                                                          | Size now | What the rule keeps                                                                                            | Pass |
-| ------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- | ---- |
-| Dependency lists                                              | 21.6 GB  | 27 MB: the 33,745 lists that current results name                                                              | 1    |
-| Row references and payloads, a second copy of each result     | 5.5 GB   | the 70% of references that current results own; none once step 4 is done                                       | 1, 2 |
-| Generation rows, the eviction list and equivalences           | 1.4 GB   | 36,652 of 664,746 generations                                                                                  | 1    |
-| Work attempt log, 1.5 million rows, 97% of them successes     | 0.7 GB   | 30 days, and the failures                                                                                      | 1    |
-| Identity link history, 2.66 million rows for 291,497 subjects | 2.4 GB   | the 1,839 revoked rows and each real change of answer; 1.27 million rows are superseded and 737,121 unresolved | 1    |
-| Parse results, 304,406 accepted for 35,871 pages              | 1.4 GB   | one for each page; the recipe text repeated on every row is the largest column                                 | 1    |
-| Index from each scope to its rows                             | 1.2 GB   | none once step 4 is done                                                                                       | 2    |
-| Operations logs: admissions, their dependencies, backup files | 0.6 GB   | 30 days                                                                                                        | 1    |
-| Published tables and the rows that support them               | 1.9 GB   | all of it                                                                                                      | —    |
-| Fetch records, plans, findings, decisions and releases        | 1.5 GB   | all but the `event_*` tables of step 2                                                                         | —    |
+| What                                                          | Size now | What the rule keeps                                                                                                                     | Pass |
+| ------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Dependency lists                                              | 21.6 GB  | about 0.2 GB: the 71,445 lists that current results reach. 149 lists hold 15 GB, and each is a full copy of the registry placement rows | 1    |
+| Row references and payloads, a second copy of each result     | 5.5 GB   | the 70% of references that current results own; none once step 4 is done                                                                | 1, 2 |
+| Generation rows, the eviction list and equivalences           | 1.4 GB   | 36,652 of 664,746 generations                                                                                                           | 1    |
+| Work attempt log, 1.5 million rows, 97% of them successes     | 0.7 GB   | 30 days, and the failures                                                                                                               | 1    |
+| Identity link history, 2.66 million rows for 291,497 subjects | 2.4 GB   | the 1,839 revoked rows and each real change of answer; 1.27 million rows are superseded and 737,121 unresolved                          | 1    |
+| Parse results, 304,406 accepted for 35,871 pages              | 1.4 GB   | one for each page; the recipe text repeated on every row is the largest column                                                          | 1    |
+| Index from each scope to its rows                             | 1.2 GB   | none once step 4 is done                                                                                                                | 2    |
+| Operations logs: admissions, their dependencies, backup files | 0.6 GB   | 30 days                                                                                                                                 | 1    |
+| Published tables and the rows that support them               | 1.9 GB   | all of it                                                                                                                               | —    |
+| Fetch records, plans, findings, decisions and releases        | 1.5 GB   | all but the `event_*` tables of step 2                                                                                                  | —    |
 
 **Pass 1** deletes what is dead today. It should bring 38 GB to about 10 GB.
 
@@ -156,3 +156,4 @@ New sources, data quality, the catalog and the API. This plan also changes nothi
 
 - [Database sizes, 2026-12-08](../../journal/evidence/runtime/upkeep-review-2026-12-08/receipt.json)
 - [Which rows are current, 2026-12-08](../../journal/evidence/runtime/upkeep-review-2026-12-08/current-rows.json)
+- [Dependency lists by size and reach, 2026-12-08](../../journal/evidence/runtime/upkeep-review-2026-12-08/dependency-lists.json)
