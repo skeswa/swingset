@@ -99,6 +99,16 @@ Three choices in pass 1 are the owner's:
 - Link history exists so that a correction keeps its past and a rejected match never returns. It holds about 9 rows for each subject, which suggests that most rows record a re-run and not a correction. Count first how many rows differ from the row before them.
 - A 30-day limit on logs.
 
+**The lists of current results may not be needed either.** The staleness check in `state/derivations.py` builds a unit's list again from the live rows, hashes it and compares that hash with one stored on the generation row. It does not read the stored list. A search of the code found these readers of a current result's stored list:
+
+- calendar pacing, which reads one version number;
+- a fallback for links made before schema 35;
+- a check that a stored proof is byte for byte the same;
+- the verify run;
+- the collector.
+
+A hash, or the read keys in `derivation_reads`, could serve each. This comes from reading the code on December 8, and no test has shown it. Check each reader before pass 2 removes the table.
+
 **Pass 2** follows step 4. Once a rebuild is the proof, nothing reads the second copy of each result or the index of rows, and they go. The target is under 5 GB: the published tables, the fetch records, the decisions and one parse for each page.
 
 Pass 1 cannot run before the switch. A deletion in the rehearsal database would undo its audit and the backup now running. Stage 3 imports production again, and trimming production first would mean the rehearsal no longer matches the switch.
