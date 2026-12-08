@@ -19,6 +19,8 @@ This follows the form of the [September process review](process-review-2026-09-2
 
 **Most of the database is derivation records.** The `derive` tables hold 29 GB of 38 GB. One table of dependency lists, `derivation_dependency_sets`, holds 21 GB. Of its 767,552 lists, a derivation generation names 315,097. The database keeps 664,746 generations for 36,652 units, about 18 for each unit ([measurement](../../evidence/runtime/upkeep-review-2026-12-08/receipt.json)). The [September investigation](derivation-invalidation-2026-09-23.md) and the [October survey](platform-survey-2026-10-19.md) both reported this table. It was imported whole.
 
+**Almost none of those records belong to a current result.** Current results name 33,745 of the lists, which store 27 MB of the 21 GB. Of 664,746 generations, 36,652 are current. Link history holds 2.66 million rows for 291,497 subjects, and 1.27 million are superseded. Parse results hold 304,406 accepted rows for 35,871 pages. Yet the December 7 backup kept 17.4 million keys as history under today's rules, so a rule pins many of these rows ([measurement](../../evidence/runtime/upkeep-review-2026-12-08/current-rows.json)).
+
 **The loops are scheduled to run most of the time.** Acquire and derive each start every 5 minutes with a 4-minute budget, which is 2,016 starts a week each. Only the longest ticks are recorded, at 4 to 7 minutes. No receipt records the average tick, so the true load is unknown. In October derive spent 57% of each tick between units and 21% inside them ([stage 0 measurements](stage-0-measurements-2026-10-19.md)).
 
 **A code change re-runs work that gives the same answer.** Six near-full re-derivations ran between September 23 and October 15. The five with a recorded time took 5 to 24 hours each. In September, 99.98% of replaced generations had the same output as before ([plan](../../../docs/plans/derivation-invalidation.md)). On Postgres the whole-graph check takes 5 h 25 m. The October estimate for it was 35 minutes. A unit that writes took 0.82 seconds on average in the November 24 check; on SQLite the median dancer unit took 0.018 seconds.
@@ -44,6 +46,7 @@ A clean rebuild from the saved pages is the cheapest proof there is, but today i
 ## Evidence and reproduction
 
 - Database sizes: the [receipt](../../evidence/runtime/upkeep-review-2026-12-08/receipt.json) lists each query.
+- Current rows: the [second receipt](../../evidence/runtime/upkeep-review-2026-12-08/current-rows.json) gives the counts and their limits.
 - Backup phases: the [December 7 receipt](../../evidence/runtime/postgres-stage2-2026-11-25/backup1-dec07-terminal.json), `phase_seconds`.
 - Graph check timing: the [November 24 receipt](../../evidence/runtime/postgres-stage2-2026-11-24/full-graph-terminal.json), `timing`.
 - Code counts are `wc -l` over `src/swingset` and `tests` at source `fcbf7ccf`. The split by purpose is one reviewer's reading of each module.

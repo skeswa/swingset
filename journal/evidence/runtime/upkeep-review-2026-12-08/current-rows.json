@@ -1,0 +1,96 @@
+{
+ "operation": "read-only measurement of which rows in the rehearsal database are current",
+ "observed_at": "2026-12-08, after the size measurement in receipt.json",
+ "database": "swingset_dryrun on the shared rehearsal server (Postgres 17), while backup 1's fourth run was running",
+ "session": "default_transaction_read_only=on, statement_timeout=45s, lock_timeout=2s",
+ "tables_over_20_MiB": {
+  "count": 48,
+  "largest_MiB": {
+   "derive.derivation_dependency_sets": 21575,
+   "derive.derivation_row_refs": 3830,
+   "project.identity_link_history": 2375,
+   "derive.derivation_payloads": 1696,
+   "evidence.source_generations": 1438,
+   "project.canonical_scope_rows": 1224,
+   "derive.derivation_generations": 997,
+   "derive.work_attempts": 708,
+   "project.callback_marks": 581,
+   "derive.derivation_equivalences": 310,
+   "ops.execution_dependencies": 245,
+   "project.identity_reference_bindings": 224,
+   "evidence.source_equivalences": 214,
+   "plan.source_event_enumeration_members": 185,
+   "derive.derivation_reads": 184,
+   "ops.backup_objects": 171,
+   "ops.execution_admissions": 159,
+   "derive.derivation_evicted": 133
+  }
+ },
+ "derive": {
+  "units_with_a_current_generation": 36652,
+  "generations": 664746,
+  "generations_marked_evicted": 627423,
+  "row_refs": 4729440,
+  "row_refs_of_current_generations": 3321007,
+  "dependency_sets": 767552,
+  "dependency_sets_named_by_a_current_generation": 33745,
+  "stored_bytes_of_those_sets": "27 MB",
+  "work_attempts_by_outcome": {
+   "succeeded": 1475200,
+   "superseded": 48221,
+   "blocked": 8212,
+   "transient": 90
+  }
+ },
+ "evidence.source_generations": {
+  "by_state_rows_and_units": {
+   "accepted": [
+    304406,
+    35871
+   ],
+   "needs_review": [
+    5421,
+    804
+   ],
+   "staged": [
+    128,
+    110
+   ],
+   "superseded": [
+    21913,
+    2586
+   ],
+   "waiting_for_inputs": [
+    149,
+    59
+   ]
+  },
+  "column_bytes_in_1_percent_sample": {
+   "manifest_json": "517 kB",
+   "recipe_json": "6044 kB",
+   "result_json": "1618 kB",
+   "report_json": "1798 kB"
+  }
+ },
+ "project.identity_link_history": {
+  "rows": 2655604,
+  "subjects": 291497,
+  "by_state": {
+   "superseded": 1269893,
+   "unresolved": 737121,
+   "accepted": 646751,
+   "revoked": 1839
+  },
+  "column_bytes_in_1_percent_sample": {
+   "assertion_json": "8249 kB",
+   "resolution_json": "7664 kB"
+  }
+ },
+ "limits": [
+  "Current means the generation that derive.derivation_scopes.materialized_generation_id names. A row that is not current may still be read by a release, a label, a retention rule or the backup's history rules. These counts do not show that any row can be deleted.",
+  "The December 7 backup kept 17,438,027 keys across all 141 tables under today's history rules (rehearsal journal).",
+  "Sample figures cover one percent of pages and are rough."
+ ],
+ "exit_code": 0,
+ "changed": "nothing"
+}

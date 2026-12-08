@@ -8,7 +8,7 @@ This plan has one idea. Make a clean [rebuild](postgres-migration/glossary.md) f
 
 | Measure                                      | Today                                     | Target                            | Step |
 | -------------------------------------------- | ----------------------------------------- | --------------------------------- | ---- |
-| Database size                                | 38 GB                                     | under 5 GB                        | 3    |
+| Database size                                | 38 GB                                     | under 10 GB, then under 5 GB      | 3, 4 |
 | Proof after a code change                    | 5 h 25 m, on a private copy               | under 1 hour, with no hand review | 4    |
 | Recovery drill                               | 22 to 29 hours (estimate), by hand        | the same job as the proof, weekly | 4    |
 | One backup, before its restore check         | 8 h 36 m                                  | under 15 minutes                  | 1, 5 |
@@ -64,13 +64,46 @@ Then fix the tests. Find why the full suite doubled between December 3 and 7 wit
 
 Done when source is under 100,000 lines and the full suite is under 15 minutes, both on a receipt.
 
-### 3. Keep one generation for each unit
+### 3. Keep in Postgres only what something reads
 
-The database keeps about 18 derivation generations for each unit, and 21 GB of dependency lists. A generation names only 41% of those lists. Drop the records that no current result and no published release reaches. The [architecture plan](architecture.md) (owner decision 4) sized this at 16.1 GB in October. It reverses the permanent labels of [D-0119](../../journal/decisions/0119-bound-state-by-interning-and-one-closure.md), so it needs the owner and a decision record.
+The owner asked for this on December 8. It does not depend on step 2, so it goes first if both are ready.
 
-Start with a count on a scratch copy: how many lists can go, and how small the database gets. Apply the stop rule to that count.
+A row earns its place in one of three ways:
 
-Done when the live database is under 10 GB and a backup, a restore check and a release all pass after the removal.
+1. It cannot be made again from the saved pages and the hand-kept inputs: what was fetched and when, decisions, publications.
+2. It is the current answer that something reads: the published tables and the newest parse of each page.
+3. It is a log entry under 30 days old.
+
+Old answers, the records of how old answers were made, and older logs do not. Measured against that rule ([current rows](../../journal/evidence/runtime/upkeep-review-2026-12-08/current-rows.json)):
+
+| What                                                          | Size now | What the rule keeps                                                                                            | Pass |
+| ------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- | ---- |
+| Dependency lists                                              | 21.6 GB  | 27 MB: the 33,745 lists that current results name                                                              | 1    |
+| Row references and payloads, a second copy of each result     | 5.5 GB   | the 70% of references that current results own; none once step 4 is done                                       | 1, 2 |
+| Generation rows, the eviction list and equivalences           | 1.4 GB   | 36,652 of 664,746 generations                                                                                  | 1    |
+| Work attempt log, 1.5 million rows, 97% of them successes     | 0.7 GB   | 30 days, and the failures                                                                                      | 1    |
+| Identity link history, 2.66 million rows for 291,497 subjects | 2.4 GB   | the 1,839 revoked rows and each real change of answer; 1.27 million rows are superseded and 737,121 unresolved | 1    |
+| Parse results, 304,406 accepted for 35,871 pages              | 1.4 GB   | one for each page; the recipe text repeated on every row is the largest column                                 | 1    |
+| Index from each scope to its rows                             | 1.2 GB   | none once step 4 is done                                                                                       | 2    |
+| Operations logs: admissions, their dependencies, backup files | 0.6 GB   | 30 days                                                                                                        | 1    |
+| Published tables and the rows that support them               | 1.9 GB   | all of it                                                                                                      | —    |
+| Fetch records, plans, findings, decisions and releases        | 1.5 GB   | all but the `event_*` tables of step 2                                                                         | —    |
+
+**Pass 1** deletes what is dead today. It should bring 38 GB to about 10 GB.
+
+Start with a count on a scratch copy, not a deletion. Today's backup rules keep 17.4 million keys across all 141 tables as history, so many of these rows are pinned by a rule. For each row of the table above, count the rows a rule pins and name the rule. Then each rule either goes, with a decision record, or its rows wait for pass 2. Apply the stop rule to that count.
+
+Three choices in pass 1 are the owner's:
+
+- Dropping the lists reverses the permanent labels of [D-0119](../../journal/decisions/0119-bound-state-by-interning-and-one-closure.md). The [architecture plan](architecture.md) (owner decision 4) sized it at 16.1 GB in October.
+- Link history exists so that a correction keeps its past and a rejected match never returns. It holds about 9 rows for each subject, which suggests that most rows record a re-run and not a correction. Count first how many rows differ from the row before them.
+- A 30-day limit on logs.
+
+**Pass 2** follows step 4. Once a rebuild is the proof, nothing reads the second copy of each result or the index of rows, and they go. The target is under 5 GB: the published tables, the fetch records, the decisions and one parse for each page.
+
+Pass 1 cannot run before the switch. A deletion in the rehearsal database would undo its audit and the backup now running. Stage 3 imports production again, and trimming production first would mean the rehearsal no longer matches the switch.
+
+Done when the live database is under 10 GB after pass 1 and under 5 GB after pass 2, and a backup, a restore check and a release pass after each.
 
 ### 4. Make a clean rebuild the proof
 
@@ -110,7 +143,7 @@ About 21 of stage 2's 33 days went to our own limits and guards, and one operati
 
 1. Publish weekly until a backup is short (step 1).
 2. Remove the `event_*` observation tables (step 2; open since October 3).
-3. Drop dependency records nothing current reaches (step 3; open since October).
+3. Drop dependency records nothing current reaches (step 3; open since October). Also in step 3: trim link history to real changes, and keep logs for 30 days.
 4. Let a fast rebuild replace declared versions and the re-key (step 4).
 5. Defer the `gov` approval tables until a measured need. Two of the eight override tables have no rows, and each table adds approval chains to test and run ([after-switch items 5 to 7](postgres-migration/9-after-switch.md#decisions-into-gov)).
 6. Price a dedicated host (step 7).
@@ -122,3 +155,4 @@ New sources, data quality, the catalog and the API. This plan also changes nothi
 ## Receipts
 
 - [Database sizes, 2026-12-08](../../journal/evidence/runtime/upkeep-review-2026-12-08/receipt.json)
+- [Which rows are current, 2026-12-08](../../journal/evidence/runtime/upkeep-review-2026-12-08/current-rows.json)
